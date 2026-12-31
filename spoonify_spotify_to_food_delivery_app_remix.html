@@ -1,0 +1,1856 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Spoonify — Spotify to Food Delivery</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Display"', 'Inter', 'sans-serif'],
+          },
+          colors: {
+            sp: {
+              black: '#000000',
+              base: '#121212',
+              elevated: '#181818',
+              card: '#242424',
+              hover: '#282828',
+              green: '#1DB954',
+              greenBright: '#1ED760',
+              muted: '#B3B3B3',
+              subtle: '#727272',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", sans-serif;
+      background-color: #000000;
+      color: #ffffff;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+    }
+
+    /* Sleek hidden scrollbars inside phone frames */
+    .phone-scroll::-webkit-scrollbar { width: 0; height: 0; }
+    .phone-scroll { scrollbar-width: none; -ms-overflow-style: none; }
+
+    /* iPhone 15 Pro Frame */
+    .phone-frame {
+      width: 390px;
+      height: 844px;
+      max-width: 100%;
+      border-radius: 48px;
+      background: #121212;
+      border: 9px solid #1E1E1E;
+      box-shadow:
+        0 0 0 1px rgba(255, 255, 255, 0.1),
+        0 30px 80px rgba(0, 0, 0, 0.9),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.04);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+    }
+
+    /* Submission View Compact Frame */
+    .phone-frame-sub {
+      width: 336px;
+      height: 728px;
+      border-radius: 42px;
+      background: #121212;
+      border: 8px solid #1E1E1E;
+      box-shadow:
+        0 0 0 1px rgba(255, 255, 255, 0.08),
+        0 24px 60px rgba(0, 0, 0, 0.85);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+    }
+
+    /* Spotify Scrubber */
+    input[type="range"].sp-scrubber {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.22);
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"].sp-scrubber::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+      cursor: pointer;
+      transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+    input[type="range"].sp-scrubber::-webkit-slider-thumb:hover {
+      transform: scale(1.2);
+      background: #1DB954;
+    }
+
+    /* Green Savings Slider */
+    input[type="range"].sp-green-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"].sp-green-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #1DB954;
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 12px rgba(29, 185, 84, 0.6);
+      cursor: pointer;
+    }
+
+    /* Equalizer Bars */
+    @keyframes eqBounce {
+      0%, 100% { height: 4px; }
+      50% { height: 14px; }
+    }
+    .eq-bar {
+      width: 2.5px;
+      background: #1DB954;
+      border-radius: 2px;
+      animation: eqBounce 0.8s ease-in-out infinite;
+    }
+    .eq-bar:nth-child(2) { animation-delay: 0.2s; }
+    .eq-bar:nth-child(3) { animation-delay: 0.4s; }
+
+    /* Live Pulse */
+    @keyframes pulseRing {
+      0% { transform: scale(0.8); opacity: 0.9; }
+      70% { transform: scale(2.2); opacity: 0; }
+      100% { transform: scale(2.2); opacity: 0; }
+    }
+    .live-pulse::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 9999px;
+      background: #1DB954;
+      animation: pulseRing 1.8s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+    }
+
+    @keyframes screenFade {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .screen-animate { animation: screenFade 0.18s ease-out; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-black text-white antialiased selection:bg-[#1DB954] selection:text-black">
+
+  <!-- MINIMAL TOP TOOLBAR -->
+  <header class="sticky top-0 z-50 w-full bg-black/90 backdrop-blur-md border-b border-white/10">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-full bg-[#1DB954] flex items-center justify-center shadow-lg shadow-[#1DB954]/20 shrink-0">
+          <svg class="w-4 h-4 text-black" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round">
+            <path d="M4 9c4.5-1.5 11.5-1.5 16 0" />
+            <path d="M5.5 13c3.8-1.2 9.2-1.2 13 0" />
+            <path d="M7.5 17c2.8-.8 6.2-.8 9 0" />
+          </svg>
+        </div>
+        <h1 class="text-base font-black tracking-tight text-white">Spoonify</h1>
+      </div>
+
+      <!-- Mode Switcher Pill -->
+      <div class="flex items-center bg-[#181818] p-1 rounded-full border border-white/10">
+        <button id="btnModeInteractive" onclick="setViewMode('interactive')" class="px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-[#1DB954] text-black shadow">
+          Interactive Prototype
+        </button>
+        <button id="btnModeSubmission" onclick="setViewMode('submission')" class="px-4 py-1.5 rounded-full text-xs font-bold transition-all text-[#B3B3B3] hover:text-white">
+          All 4 Screens (Submission View)
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="flex-1 w-full max-w-[1600px] mx-auto px-4 py-6 sm:py-8 flex flex-col items-center">
+
+    <!-- MODE 1: INTERACTIVE PROTOTYPE -->
+    <section id="viewInteractive" class="w-full flex flex-col xl:flex-row items-center xl:items-start justify-center gap-8 xl:gap-12">
+      <!-- Subtle Navigation Helper -->
+      <aside class="w-full max-w-[390px] xl:w-[300px] order-2 xl:order-1 space-y-4">
+        <div class="bg-[#121212] border border-white/10 rounded-2xl p-4">
+          <p class="text-[11px] font-extrabold uppercase tracking-wider text-[#1DB954] mb-2.5">Explore Flows</p>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <button onclick="navigate('home')" class="px-3 py-2 rounded-xl bg-[#181818] hover:bg-[#282828] text-left font-semibold text-white transition">🏠 Home</button>
+            <button onclick="navigate('search')" class="px-3 py-2 rounded-xl bg-[#181818] hover:bg-[#282828] text-left font-semibold text-white transition">🔍 Search</button>
+            <button onclick="openRestaurant('arsalan')" class="px-3 py-2 rounded-xl bg-[#181818] hover:bg-[#282828] text-left font-semibold text-white transition">💿 Album Menu</button>
+            <button onclick="navigate('checkout')" class="px-3 py-2 rounded-xl bg-[#181818] hover:bg-[#282828] text-left font-semibold text-white transition">🛒 Order Queue</button>
+            <button onclick="navigate('tracker')" class="px-3 py-2 rounded-xl bg-[#181818] hover:bg-[#282828] text-left font-semibold text-white transition">▶ Now Delivering</button>
+            <button onclick="navigate('premium')" class="px-3 py-2 rounded-xl bg-[#181818] hover:bg-[#282828] text-left font-semibold text-white transition">✨ Premium</button>
+          </div>
+        </div>
+
+        <div class="bg-[#121212] border border-white/10 rounded-2xl p-4 space-y-2.5 text-xs text-[#B3B3B3]">
+          <p class="text-[11px] font-extrabold uppercase tracking-wider text-white">Remix Language</p>
+          <p><strong class="text-white">Artists → Cuisines:</strong> Circular avatars for Biryani, Pizza, Burgers, Rolls & more.</p>
+          <p><strong class="text-white">Albums → Restaurants:</strong> Signature dishes laid out as numbered tracks.</p>
+          <p><strong class="text-white">Up Next → Checkout:</strong> Order queue, Kitchen Equalizer, & Connect-style payments.</p>
+          <p><strong class="text-white">Timeline → Live ETA:</strong> Scrubber tracks delivery stages with Live Kitchen Notes.</p>
+          <p><strong class="text-white">Premium → ₹0 Fees:</strong> Waives convenience & delivery charges above ₹199.</p>
+        </div>
+      </aside>
+
+      <!-- Centered iPhone 15 Pro Frame -->
+      <div class="order-1 xl:order-2 flex flex-col items-center">
+        <div id="interactivePhoneMount" class="phone-frame"></div>
+      </div>
+    </section>
+
+    <!-- MODE 2: ALL 4 SCREENS (SUBMISSION VIEW) -->
+    <section id="viewSubmission" class="hidden w-full space-y-10">
+      <div class="flex flex-wrap justify-center gap-7 items-start">
+        <div class="flex flex-col items-center">
+          <div id="subScreen1" class="phone-frame-sub"></div>
+          <div class="mt-3 text-center max-w-[300px]">
+            <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#1DB954]">Screen 01 • Discover</span>
+            <h3 class="text-sm font-bold text-white">Home & Personalized Mixes</h3>
+            <p class="text-[11px] text-[#B3B3B3] mt-0.5">Quick-access grid, craving filters, Made For You mixes, & Cuisine Artists.</p>
+          </div>
+        </div>
+
+        <div class="flex flex-col items-center">
+          <div id="subScreen2" class="phone-frame-sub"></div>
+          <div class="mt-3 text-center max-w-[300px]">
+            <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#1DB954]">Screen 02 • Album View</span>
+            <h3 class="text-sm font-bold text-white">Restaurant Menu Tracklist</h3>
+            <p class="text-[11px] text-[#B3B3B3] mt-0.5">Ambient brand header, Shuffle "Surprise Me", & numbered dish tracks.</p>
+          </div>
+        </div>
+
+        <div class="flex flex-col items-center">
+          <div id="subScreen3" class="phone-frame-sub"></div>
+          <div class="mt-3 text-center max-w-[300px]">
+            <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#1DB954]">Screen 03 • Up Next</span>
+            <h3 class="text-sm font-bold text-white">Music-Style Order Queue</h3>
+            <p class="text-[11px] text-[#B3B3B3] mt-0.5">Kitchen Equalizer, ₹0 Premium fee engine above ₹199, & Connect payments.</p>
+          </div>
+        </div>
+
+        <div class="flex flex-col items-center">
+          <div id="subScreen4" class="phone-frame-sub"></div>
+          <div class="mt-3 text-center max-w-[300px]">
+            <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#1DB954]">Screen 04 • Now Playing</span>
+            <h3 class="text-sm font-bold text-white">Now Delivering & Live Notes</h3>
+            <p class="text-[11px] text-[#B3B3B3] mt-0.5">Live ETA delivery scrubber, stage milestones, & Kitchen Notes lyrics card.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Concise Design Rationale Card -->
+      <div class="max-w-4xl mx-auto bg-[#121212] border border-white/10 rounded-3xl p-6 sm:p-8 grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div>
+          <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#1DB954]">Design Rationale</span>
+          <h3 class="text-lg font-black text-white mt-1 mb-3">What We Kept from Spotify</h3>
+          <ul class="space-y-2 text-xs text-[#B3B3B3] leading-relaxed">
+            <li>• <strong class="text-white">OLED Dark Visual System:</strong> Signature `#121212` charcoal canvas, `#1DB954` green accents, ambient album gradients, and crisp typography.</li>
+            <li>• <strong class="text-white">Core Navigation & Layout:</strong> 2×3 Quick Access Grid, horizontal mixes, circular Artist avatars, numbered Album tracklists, and persistent mini-bar.</li>
+            <li>• <strong class="text-white">Interactive Mental Models:</strong> Queueing tracks, Shuffle discovery, Connect-style selector, and the full-screen Now Playing + Lyrics card layout.</li>
+          </ul>
+        </div>
+        <div>
+          <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#1DB954]">Remix Adaptation</span>
+          <h3 class="text-lg font-black text-white mt-1 mb-3">What We Changed & Why</h3>
+          <ul class="space-y-2 text-xs text-[#B3B3B3] leading-relaxed">
+            <li>• <strong class="text-white">Artists → Cuisines & Albums → Restaurants:</strong> Mirrors how diners naturally browse by craving first, then pick a brand and its signature dishes.</li>
+            <li>• <strong class="text-white">Play Timeline → Live Delivery ETA:</strong> Turns passive waiting into a glanceable progress scrubber paired with Live Kitchen Notes (Lyrics).</li>
+            <li>• <strong class="text-white">Premium (Ad-Free) → ₹0 Convenience Fees:</strong> Removes the #1 checkout friction in food delivery on all orders above ₹199, plus Group Jam for shared carts.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- GLOBAL TOAST -->
+  <div id="toastContainer" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[120] pointer-events-none transition-all duration-300 opacity-0 translate-y-4">
+    <div id="toastMessage" class="bg-[#1DB954] text-black font-extrabold text-xs px-5 py-2.5 rounded-full shadow-2xl">
+      Added to Queue
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. CUISINES (ARTISTS) & POPULAR RESTAURANTS (ALBUMS)
+    // =========================================================================
+    const CUISINES = [
+      { id: 'biryani', name: 'Biryani', short: 'Biryani', emoji: '🍛', color: 'from-[#D9480F] to-[#5C1905]', tile: '#C2410C' },
+      { id: 'pizza', name: 'Pizza', short: 'Pizza', emoji: '🍕', color: 'from-[#1D4ED8] to-[#1E3A8A]', tile: '#1D4ED8' },
+      { id: 'burgers', name: 'Burgers & Fries', short: 'Burgers', emoji: '🍔', color: 'from-[#DC2626] to-[#520D0D]', tile: '#B91C1C' },
+      { id: 'rolls', name: 'Rolls & Wraps', short: 'Rolls & Wraps', emoji: '🌯', color: 'from-[#D97706] to-[#663100]', tile: '#B45309' },
+      { id: 'chicken', name: 'Fried Chicken', short: 'Fried Chicken', emoji: '🍗', color: 'from-[#E11D48] to-[#4C0519]', tile: '#BE123C' },
+      { id: 'asian', name: 'Asian & Momos', short: 'Asian & Momos', emoji: '🥟', color: 'from-[#0284C7] to-[#082F49]', tile: '#0369A1' },
+      { id: 'healthy', name: 'Healthy & Bowls', short: 'Healthy', emoji: '🥗', color: 'from-[#059669] to-[#064E3B]', tile: '#047857' },
+      { id: 'south', name: 'South Indian', short: 'South Indian', emoji: '🥞', color: 'from-[#16A34A] to-[#052E16]', tile: '#15803D' },
+      { id: 'indian', name: 'Indian Classics', short: 'Indian Classics', emoji: '🍲', color: 'from-[#EA580C] to-[#431407]', tile: '#C2410C' },
+      { id: 'desserts', name: 'Desserts', short: 'Desserts', emoji: '🍨', color: 'from-[#DB2777] to-[#500724]', tile: '#BE185D' }
+    ];
+
+    const RESTAURANTS = [
+      {
+        id: 'dominos', name: "Domino's Pizza", cuisineId: 'pizza', cuisine: 'Pizza',
+        rating: '4.5', eta: '24 min', colors: ['#006491', '#002B42'], emoji: '🍕', badge: 'DOMINO\'S',
+        dishes: [
+          { id: 'dom-1', name: 'Margherita', price: 239, veg: true, tag: 'BESTSELLER', meta: '20 min • Classic Mozzarella' },
+          { id: 'dom-2', name: 'Peppy Paneer', price: 399, veg: true, tag: 'SPICY', meta: '22 min • Crisp Capsicum & Red Paprika' },
+          { id: 'dom-3', name: 'Farmhouse Pizza', price: 419, veg: true, tag: 'BESTSELLER', meta: '22 min • Fresh Veggies & Cheese' },
+          { id: 'dom-4', name: 'Chicken Dominator', price: 549, veg: false, tag: 'SPICY', meta: '24 min • Loaded Double Chicken' },
+          { id: 'dom-5', name: 'Stuffed Garlic Bread', price: 169, veg: true, tag: 'ADD-ON', meta: '15 min • Cheesy Jalapeno Dip' }
+        ]
+      },
+      {
+        id: 'pizzahut', name: 'Pizza Hut', cuisineId: 'pizza', cuisine: 'Pizza',
+        rating: '4.4', eta: '28 min', colors: ['#C8102E', '#4A0611'], emoji: '🍕', badge: 'PAN PIZZA',
+        dishes: [
+          { id: 'ph-1', name: 'Tandoori Paneer Pan Pizza', price: 429, veg: true, tag: 'BESTSELLER', meta: '24 min • Smoky Tandoori Sauce' },
+          { id: 'ph-2', name: 'Veggie Supreme', price: 449, veg: true, tag: 'POPULAR', meta: '24 min • Olives, Mushrooms & Peppers' },
+          { id: 'ph-3', name: 'Triple Chicken Feast', price: 529, veg: false, tag: 'SPICY', meta: '26 min • Schezwan & Herbed Chicken' },
+          { id: 'ph-4', name: 'Cheesy Garlic Breadstix', price: 179, veg: true, tag: 'ADD-ON', meta: '14 min • Warm Marinara Dip' },
+          { id: 'ph-5', name: 'Choco Volcano Cake', price: 119, veg: true, tag: 'SWEET', meta: '10 min • Molten Chocolate Core' }
+        ]
+      },
+      {
+        id: 'burgerking', name: 'Burger King', cuisineId: 'burgers', cuisine: 'Burgers & Fries',
+        rating: '4.5', eta: '22 min', colors: ['#D62300', '#501000'], emoji: '🍔', badge: 'WHOPPER',
+        dishes: [
+          { id: 'bk-1', name: 'Crispy Veg Whopper', price: 189, veg: true, tag: 'BESTSELLER', meta: '16 min • Flame-Grilled Bun' },
+          { id: 'bk-2', name: 'Chicken Whopper', price: 229, veg: false, tag: 'BESTSELLER', meta: '18 min • Signature Flame-Grilled' },
+          { id: 'bk-3', name: 'Fiery Chicken Burger', price: 209, veg: false, tag: 'SPICY', meta: '16 min • Spicy Crispy Fillet' },
+          { id: 'bk-4', name: 'Peri Peri King Fries', price: 139, veg: true, tag: 'SPICY', meta: '10 min • Tangy Peri Peri Mix' },
+          { id: 'bk-5', name: "Hershey's Sundae Pie", price: 129, veg: true, tag: 'SWEET', meta: '6 min • Chocolate Creme Pie' }
+        ]
+      },
+      {
+        id: 'mcdonalds', name: "McDonald's", cuisineId: 'burgers', cuisine: 'Burgers & Fries',
+        rating: '4.6', eta: '20 min', colors: ['#DA291C', '#6B130B'], emoji: '🍟', badge: 'McD',
+        dishes: [
+          { id: 'mcd-1', name: 'McAloo Tikki', price: 69, veg: true, tag: 'CLASSIC', meta: '12 min • Spiced Potato Patty' },
+          { id: 'mcd-2', name: 'McSpicy Paneer', price: 209, veg: true, tag: 'SPICY', meta: '15 min • Crispy Paneer & Lettuce' },
+          { id: 'mcd-3', name: 'McSpicy Chicken Burger', price: 219, veg: false, tag: 'BESTSELLER', meta: '15 min • Tender Spicy Fillet' },
+          { id: 'mcd-4', name: 'Maharaja Mac', price: 259, veg: false, tag: 'POPULAR', meta: '18 min • Double Decker Classic' },
+          { id: 'mcd-5', name: 'Piri Piri Fries & McFlurry Oreo', price: 239, veg: true, tag: 'COMBO', meta: '10 min • Shake-Shake & Swirl' }
+        ]
+      },
+      {
+        id: 'kfc', name: 'KFC', cuisineId: 'chicken', cuisine: 'Fried Chicken',
+        rating: '4.5', eta: '25 min', colors: ['#E4002B', '#4D000E'], emoji: '🍗', badge: 'CRISPY',
+        dishes: [
+          { id: 'kfc-1', name: 'Hot & Crispy Chicken Bucket (4 pcs)', price: 429, veg: false, tag: 'BESTSELLER', meta: '20 min • Signature Crunch' },
+          { id: 'kfc-2', name: 'Zinger Burger', price: 199, veg: false, tag: 'BESTSELLER', meta: '16 min • Spicy Crispy Fillet' },
+          { id: 'kfc-3', name: 'Popcorn Chicken (Large)', price: 229, veg: false, tag: 'POPULAR', meta: '14 min • Bite-Sized Crunch' },
+          { id: 'kfc-4', name: 'Peri Peri Chicken Strips', price: 249, veg: false, tag: 'SPICY', meta: '15 min • 5pc Boneless Strips' },
+          { id: 'kfc-5', name: 'Krushers Brownie', price: 159, veg: true, tag: 'SWEET', meta: '8 min • Rich Choco Blend' }
+        ]
+      },
+      {
+        id: 'arsalan', name: 'Arsalan', cuisineId: 'biryani', cuisine: 'Biryani',
+        rating: '4.8', eta: '28 min', colors: ['#B45309', '#3B1806'], emoji: '🍛', badge: 'KOLKATA',
+        dishes: [
+          { id: 'ars-1', name: 'Royal Kolkata Mutton Biryani (with Aloo)', price: 389, veg: false, tag: 'BESTSELLER', meta: '25 min • Fragrant Saffron & Aloo' },
+          { id: 'ars-2', name: 'Special Chicken Biryani', price: 349, veg: false, tag: 'BESTSELLER', meta: '24 min • Double Piece & Egg' },
+          { id: 'ars-3', name: 'Mutton Rezala', price: 369, veg: false, tag: 'CHEF PICK', meta: '22 min • Silky Cashew Gravy' },
+          { id: 'ars-4', name: 'Chicken Chaap', price: 269, veg: false, tag: 'POPULAR', meta: '20 min • Slow-Braised Tangri' },
+          { id: 'ars-5', name: 'Firni', price: 99, veg: true, tag: 'SWEET', meta: '5 min • Chilled Earthen Pot' }
+        ]
+      },
+      {
+        id: 'kolkatadelight', name: 'Kolkata Delight', cuisineId: 'rolls', cuisine: 'Rolls & Wraps',
+        rating: '4.7', eta: '22 min', colors: ['#D97706', '#451A03'], emoji: '🌯', badge: 'KATHI',
+        dishes: [
+          { id: 'kd-1', name: 'Double Egg Chicken Kathi Roll', price: 169, veg: false, tag: 'BESTSELLER', meta: '15 min • Flaky Laccha Paratha' },
+          { id: 'kd-2', name: 'Paneer Tikka Kathi Roll', price: 159, veg: true, tag: 'POPULAR', meta: '15 min • Mint Chutney & Onions' },
+          { id: 'kd-3', name: 'Mutton Kosha Roll', price: 219, veg: false, tag: 'SPICY', meta: '18 min • Slow-Cooked Kosha' },
+          { id: 'kd-4', name: 'Fish Fry (Bhetki)', price: 229, veg: false, tag: 'BESTSELLER', meta: '16 min • Crumb-Fried with Kasundi' },
+          { id: 'kd-5', name: 'Moghlai Paratha', price: 199, veg: false, tag: 'CLASSIC', meta: '18 min • Crisp Stuffed Paratha' }
+        ]
+      },
+      {
+        id: 'behrouz', name: 'Behrouz Biryani', cuisineId: 'biryani', cuisine: 'Biryani',
+        rating: '4.7', eta: '26 min', colors: ['#9A3412', '#2E0F05'], emoji: '👑', badge: 'ROYAL DUM',
+        dishes: [
+          { id: 'beh-1', name: 'Dum Gosht Biryani', price: 429, veg: false, tag: 'BESTSELLER', meta: '25 min • Slow-Cooked Mutton' },
+          { id: 'beh-2', name: 'Subz-e-Biryani', price: 299, veg: true, tag: 'POPULAR', meta: '22 min • Garden Veggies & Mint' },
+          { id: 'beh-3', name: 'Lazeez Bhuna Murgh Biryani', price: 359, veg: false, tag: 'SPICY', meta: '24 min • Boneless Bhuna Chicken' },
+          { id: 'beh-4', name: 'Falafel-e-Khas', price: 189, veg: true, tag: 'STARTER', meta: '14 min • Crisp Herb Falafel' }
+        ]
+      },
+      {
+        id: 'faasos', name: 'Faasos', cuisineId: 'rolls', cuisine: 'Rolls & Wraps',
+        rating: '4.5', eta: '20 min', colors: ['#7C3AED', '#2E1065'], emoji: '🌯', badge: 'WRAPS',
+        dishes: [
+          { id: 'faa-1', name: 'Bhuna Chicken Wrap', price: 199, veg: false, tag: 'BESTSELLER', meta: '15 min • Spiced Chicken Bhuna' },
+          { id: 'faa-2', name: 'Cheese Melt Paneer Wrap', price: 189, veg: true, tag: 'POPULAR', meta: '15 min • Molten Cheddar & Paneer' },
+          { id: 'faa-3', name: 'Masala Omelette Wrap', price: 129, veg: false, tag: 'QUICK', meta: '12 min • Desi Spiced Omelette' },
+          { id: 'faa-4', name: 'Classic Veg Falafel Wrap', price: 169, veg: true, tag: 'LIGHT', meta: '14 min • Hummus & Crisp Veggies' }
+        ]
+      },
+      {
+        id: 'wowmomo', name: 'Wow! Momo', cuisineId: 'asian', cuisine: 'Asian & Momos',
+        rating: '4.6', eta: '21 min', colors: ['#EAB308', '#422006'], emoji: '🥟', badge: 'MOMOS',
+        dishes: [
+          { id: 'wm-1', name: 'Darjeeling Chicken Steamed Momos', price: 179, veg: false, tag: 'BESTSELLER', meta: '14 min • 6pc with Fiery Dip' },
+          { id: 'wm-2', name: 'Pan-Fried Schezwan Veg Momos', price: 189, veg: true, tag: 'SPICY', meta: '16 min • Wok-Tossed Schezwan' },
+          { id: 'wm-3', name: 'Moburg Crispy Chicken', price: 159, veg: false, tag: 'POPULAR', meta: '15 min • Momo Inside Burger' },
+          { id: 'wm-4', name: 'Himalayan Thukpa', price: 209, veg: true, tag: 'WARM', meta: '16 min • Spiced Noodle Broth' }
+        ]
+      },
+      {
+        id: 'subway', name: 'Subway', cuisineId: 'healthy', cuisine: 'Healthy & Bowls',
+        rating: '4.6', eta: '19 min', colors: ['#008C15', '#003308'], emoji: '🥗', badge: 'FRESH',
+        dishes: [
+          { id: 'sub-1', name: 'Roasted Chicken Strip Sub (6-inch)', price: 249, veg: false, tag: 'HIGH PROTEIN', meta: '12 min • Multigrain Honey Oat' },
+          { id: 'sub-2', name: 'Paneer Tikka Protein Salad Bowl', price: 269, veg: true, tag: 'HIGH PROTEIN', meta: '12 min • Fresh Greens & Mint Mayo' },
+          { id: 'sub-3', name: 'Veggie Delite Sub', price: 189, veg: true, tag: 'LIGHT', meta: '10 min • Crisp Garden Crunch' },
+          { id: 'sub-4', name: 'Choco Chip Cookie', price: 69, veg: true, tag: 'SWEET', meta: '4 min • Soft Baked Cookie' }
+        ]
+      },
+      {
+        id: 'saravana', name: 'Saravana Bhavan', cuisineId: 'south', cuisine: 'South Indian',
+        rating: '4.8', eta: '20 min', colors: ['#15803D', '#052E16'], emoji: '🥞', badge: 'AUTHENTIC',
+        dishes: [
+          { id: 'sb-1', name: 'Ghee Roast Masala Dosa', price: 179, veg: true, tag: 'BESTSELLER', meta: '14 min • Crisp Golden Roast' },
+          { id: 'sb-2', name: 'Mini Tiffin Combo', price: 229, veg: true, tag: 'POPULAR', meta: '16 min • Idli, Vada, Pongal & Dosa' },
+          { id: 'sb-3', name: 'Medu Vada Sambar', price: 119, veg: true, tag: 'CLASSIC', meta: '12 min • 2pc Crisp Vadas' },
+          { id: 'sb-4', name: 'Filter Coffee', price: 79, veg: true, tag: 'BESTSELLER', meta: '5 min • Frothy Brass Tumbler' }
+        ]
+      },
+      {
+        id: 'haldirams', name: "Haldiram's", cuisineId: 'indian', cuisine: 'Indian Classics',
+        rating: '4.6', eta: '24 min', colors: ['#EA580C', '#431407'], emoji: '🍲', badge: 'CHAAT & THALI',
+        dishes: [
+          { id: 'hal-1', name: 'Raj Kachori', price: 159, veg: true, tag: 'BESTSELLER', meta: '12 min • Tangy Sweet & Curd' },
+          { id: 'hal-2', name: 'Chole Bhature', price: 189, veg: true, tag: 'BESTSELLER', meta: '16 min • Fluffy Bhature & Pickle' },
+          { id: 'hal-3', name: 'Deluxe Veg Thali', price: 299, veg: true, tag: 'POPULAR', meta: '20 min • Dal Makhani, Paneer & Naan' },
+          { id: 'hal-4', name: 'Rasmalai (2 pcs)', price: 119, veg: true, tag: 'SWEET', meta: '6 min • Saffron Milk Soak' }
+        ]
+      },
+      {
+        id: 'baskinrobbins', name: 'Baskin Robbins', cuisineId: 'desserts', cuisine: 'Desserts',
+        rating: '4.7', eta: '18 min', colors: ['#DB2777', '#500724'], emoji: '🍨', badge: '31 FLAVORS',
+        dishes: [
+          { id: 'br-1', name: 'Mississippi Mud Scoop', price: 139, veg: true, tag: 'BESTSELLER', meta: '6 min • Fudge & Brownie Ribbon' },
+          { id: 'br-2', name: 'Belgian Bliss Sundae', price: 219, veg: true, tag: 'POPULAR', meta: '8 min • Hot Fudge & Nuts' },
+          { id: 'br-3', name: 'Cotton Candy Milkshake', price: 199, veg: true, tag: 'SWEET', meta: '8 min • Thick Pastel Shake' },
+          { id: 'br-4', name: 'Lotus Biscoff Tub', price: 399, veg: true, tag: 'BESTSELLER', meta: '6 min • Caramelized Biscuit' }
+        ]
+      }
+    ];
+
+    const MIXES = [
+      {
+        id: 'mix-daily', title: 'Daily Craving Mix', subtitle: "Arsalan, Domino's, Burger King",
+        colors: ['#EA580C', '#431407'], emoji: '🔥',
+        dishIds: ['ars-1', 'dom-2', 'bk-2', 'kfc-2', 'kd-1']
+      },
+      {
+        id: 'mix-rolls', title: 'Rolls & Wraps Radio', subtitle: 'Kolkata Delight & Faasos',
+        colors: ['#D97706', '#451A03'], emoji: '🌯',
+        dishIds: ['kd-1', 'kd-3', 'faa-1', 'faa-2', 'kd-4']
+      },
+      {
+        id: 'mix-biryani', title: 'Biryani Discover Weekly', subtitle: 'Arsalan & Behrouz Biryani',
+        colors: ['#B45309', '#3B1806'], emoji: '🍛',
+        dishIds: ['ars-1', 'ars-2', 'beh-1', 'beh-3', 'ars-5']
+      },
+      {
+        id: 'mix-protein', title: 'High-Protein Cut Mix', subtitle: 'Subway & Grilled Picks',
+        colors: ['#059669', '#064E3B'], emoji: '🥗',
+        dishIds: ['sub-1', 'sub-2', 'wm-1', 'kfc-4', 'sub-3']
+      },
+      {
+        id: 'mix-crunch', title: 'Late Night Crunch', subtitle: "KFC, McDonald's, Pizza Hut",
+        colors: ['#E11D48', '#4C0519'], emoji: '🍗',
+        dishIds: ['kfc-1', 'mcd-3', 'ph-1', 'bk-4', 'br-1']
+      }
+    ];
+
+    const QUICK_ADDONS = [
+      { id: 'dom-5', label: 'Stuffed Garlic Bread' },
+      { id: 'bk-4', label: 'Peri Peri Fries' },
+      { id: 'ars-5', label: 'Firni' },
+      { id: 'sb-4', label: 'Filter Coffee' },
+      { id: 'ph-5', label: 'Choco Volcano' }
+    ];
+
+    const PAYMENT_METHODS = [
+      { id: 'upi', name: 'UPI • GPay / PhonePe', sub: 'Instant • 0% fee', icon: '⚡' },
+      { id: 'card', name: 'Credit / Debit Card', sub: 'HDFC •••• 4821', icon: '💳' },
+      { id: 'wallet', name: 'Apple Pay / Wallet', sub: 'Balance ₹820', icon: '📱' },
+      { id: 'cod', name: 'Cash on Delivery', sub: 'Pay at your door', icon: '💵' }
+    ];
+
+    const PREMIUM_PLANS = [
+      { id: 'monthly', name: 'Monthly Pass', price: 99, period: '/mo', perk: '₹0 convenience & delivery fee above ₹199' },
+      { id: 'student', name: 'Student Pass', price: 49, period: '/mo', perk: 'All Premium perks • Verified campus ID' },
+      { id: 'duo', name: 'Duo / Family', price: 149, period: '/mo', perk: '2 accounts + Unlimited Group Jam orders' }
+    ];
+
+    // Flatten dish lookup
+    const ALL_DISHES = [];
+    const DISH_MAP = {};
+    RESTAURANTS.forEach(r => {
+      r.dishes.forEach(d => {
+        const enriched = { ...d, restaurantId: r.id, restaurantName: r.name, cuisineId: r.cuisineId, cuisine: r.cuisine, colors: r.colors, emoji: r.emoji };
+        ALL_DISHES.push(enriched);
+        DISH_MAP[d.id] = enriched;
+      });
+    });
+
+    // =========================================================================
+    // 2. APPLICATION STATE
+    // =========================================================================
+    const state = {
+      viewMode: 'interactive', // 'interactive' | 'submission'
+      activeScreen: 'home',    // 'home' | 'search' | 'restaurant' | 'mix' | 'liked' | 'checkout' | 'tracker' | 'premium'
+      activeCravingPill: 'All',
+      activeRestaurantId: 'arsalan',
+      activeMixId: 'mix-daily',
+      likedDishes: new Set(['ars-1', 'dom-2', 'kd-1', 'bk-2']),
+      followedRestaurants: new Set(['arsalan', 'dominos']),
+      searchQuery: '',
+      searchCuisineFilter: null,
+      cart: {
+        'ars-1': 1,
+        'kd-1': 1
+      },
+      spiceLevel: 'Medium',
+      ecoCutlery: true,
+      deliveryNote: '',
+      paymentMethod: 'upi',
+      isPremium: true,
+      activePlanId: 'monthly',
+      ordersPerMonth: 12,
+      activeOrder: {
+        restaurantName: 'Arsalan',
+        cuisine: 'Biryani',
+        title: 'Royal Kolkata Mutton Biryani',
+        colors: ['#B45309', '#3B1806'],
+        emoji: '🍛',
+        itemsSummary: '1× Royal Kolkata Mutton Biryani, 1× Firni',
+        progress: 62,
+        isSimulating: false,
+        riderTipped: true
+      },
+      jamOpen: false,
+      jamSplitBill: true,
+      jamCode: 'SPN-8492-JAM',
+      jamFriends: [
+        { name: 'You (Host)', status: 'Royal Kolkata Mutton Biryani', avatar: 'A', color: '#1DB954' },
+        { name: 'Rohan', status: 'Added Chicken Whopper', avatar: 'R', color: '#F59E0B' },
+        { name: 'Ananya', status: 'Joined the Jam', avatar: 'N', color: '#EC4899' }
+      ]
+    };
+
+    let simTimer = null;
+    let toastTimer = null;
+
+    // =========================================================================
+    // 3. HELPERS
+    // =========================================================================
+    function getGreeting() {
+      const hr = new Date().getHours();
+      if (hr < 12) return 'Good morning';
+      if (hr < 17) return 'Good afternoon';
+      return 'Good evening';
+    }
+
+    function showToast(msg) {
+      const box = document.getElementById('toastContainer');
+      const txt = document.getElementById('toastMessage');
+      txt.textContent = msg;
+      box.classList.remove('opacity-0', 'translate-y-4');
+      box.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        box.classList.add('opacity-0', 'translate-y-4');
+        box.classList.remove('opacity-100', 'translate-y-0');
+      }, 2200);
+    }
+
+    function getCartCount() {
+      return Object.values(state.cart).reduce((a, b) => a + b, 0);
+    }
+
+    function getCartSubtotal() {
+      return Object.entries(state.cart).reduce((sum, [id, qty]) => {
+        const d = DISH_MAP[id];
+        return sum + (d ? d.price * qty : 0);
+      }, 0);
+    }
+
+    function getBillDetails() {
+      const subtotal = getCartSubtotal();
+      const baseFee = subtotal > 0 ? 49 : 0;
+      const feeWaived = state.isPremium && subtotal >= 199;
+      const finalFee = feeWaived ? 0 : baseFee;
+      const gst = Math.round(subtotal * 0.05);
+      const grandTotal = subtotal + finalFee + gst;
+      const amountForFree = Math.max(0, 199 - subtotal);
+      return { subtotal, baseFee, feeWaived, finalFee, gst, grandTotal, amountForFree };
+    }
+
+    function renderAlbumArt(colors, emoji, badge = '', sizeClass = 'w-full h-full') {
+      return `
+        <div class="${sizeClass} relative overflow-hidden flex items-center justify-center select-none"
+             style="background: linear-gradient(135deg, ${colors[0]} 0%, ${colors[1]} 100%);">
+          <div class="absolute -top-6 -right-6 w-24 h-24 rounded-full bg-white/15 blur-xl"></div>
+          <div class="absolute -bottom-6 -left-6 w-20 h-20 rounded-full bg-black/30 blur-lg"></div>
+          <span class="text-3xl drop-shadow-md z-10">${emoji}</span>
+          ${badge ? `<span class="absolute top-1.5 left-1.5 text-[8px] font-black tracking-wider uppercase px-1.5 py-0.5 rounded bg-black/45 text-white/95 backdrop-blur-sm">${badge}</span>` : ''}
+        </div>
+      `;
+    }
+
+    function renderVegDot(isVeg) {
+      const c = isVeg ? '#1DB954' : '#EF4444';
+      return `<span class="inline-flex items-center justify-center w-3 h-3 rounded-[2px] border shrink-0" style="border-color:${c}"><span class="w-1.5 h-1.5 rounded-full" style="background:${c}"></span></span>`;
+    }
+
+    function renderTagPill(tag) {
+      let cls = 'bg-white/15 text-[#D4D4D4]';
+      if (tag === 'SPICY') cls = 'bg-red-500/20 text-red-400';
+      else if (tag === 'BESTSELLER') cls = 'bg-[#1DB954]/20 text-[#1DB954]';
+      else if (tag === 'HIGH PROTEIN') cls = 'bg-emerald-500/20 text-emerald-300';
+      return `<span class="text-[8px] font-extrabold px-1.5 py-[1px] rounded-[3px] uppercase tracking-wide ${cls}">${tag}</span>`;
+    }
+
+    function formatTrackerTime(progress) {
+      const total = 26 * 60;
+      const elapsed = Math.round((progress / 100) * total);
+      const rem = total - elapsed;
+      const fmt = s => `${Math.floor(s / 60)}:${(s % 60) < 10 ? '0' : ''}${s % 60}`;
+      return { elapsed: fmt(elapsed), remaining: `-${fmt(rem)}`, remMin: Math.max(1, Math.ceil(rem / 60)) };
+    }
+
+    function getDeliveryStage(p) {
+      if (p < 25) return { idx: 0, label: 'Ordered', note: 'Kitchen accepted your order & prepped ingredients' };
+      if (p < 55) return { idx: 1, label: 'Cooking', note: 'Chef is freshly cooking & sealing your thermal bag' };
+      if (p < 85) return { idx: 2, label: 'On the Way', note: 'Rider Vikram picked up your order — 1.1 km away' };
+      return { idx: 3, label: 'Arriving', note: 'Rider is at your gate — enjoy your meal!' };
+    }
+
+    // =========================================================================
+    // 4. SHARED UI BARS
+    // =========================================================================
+    function renderStatusBar() {
+      return `
+        <div class="w-full px-6 pt-3 pb-1.5 flex items-center justify-between text-[11px] font-semibold text-white/90 select-none shrink-0 z-20">
+          <span>11:13</span>
+          <div class="w-24 h-5 bg-black rounded-full"></div>
+          <div class="flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21L15.6 16.2C14.6 15.45 13.35 15 12 15C10.65 15 9.4 15.45 8.4 16.2L12 21ZM12 3C7.95 3 4.21 4.34 1.2 6.6L3 9C5.5 7.12 8.62 6 12 6C15.38 6 18.5 7.12 21 9L22.8 6.6C19.79 4.34 16.05 3 12 3Z"/></svg>
+            <div class="w-5 h-2.5 border border-white/80 rounded-[3px] p-[1px]"><div class="w-3.5 h-full bg-white rounded-[1px]"></div></div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderMiniBar(interactive = true) {
+      const ord = state.activeOrder;
+      const t = formatTrackerTime(ord.progress);
+      return `
+        <div ${interactive ? `onclick="navigate('tracker')"` : ''} class="mx-2 mb-1.5 rounded-lg overflow-hidden cursor-pointer shadow-lg border border-white/10 shrink-0 transition-transform active:scale-[0.99]"
+             style="background: linear-gradient(90deg, ${ord.colors[1]}, #201410);">
+          <div class="px-2.5 py-2 flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-md overflow-hidden shrink-0">
+              ${renderAlbumArt(ord.colors, ord.emoji)}
+            </div>
+            <div class="flex-1 min-w-0">
+              <p class="text-xs font-bold text-white truncate">${ord.restaurantName}</p>
+              <p class="text-[10px] text-[#1DB954] font-semibold truncate flex items-center gap-1">
+                <span class="w-1.5 h-1.5 rounded-full bg-[#1DB954] inline-block"></span>
+                Arriving in ${t.remMin} min • Tap to track
+              </p>
+            </div>
+            <button ${interactive ? `onclick="event.stopPropagation(); navigate('checkout')"` : ''} class="px-2.5 py-1 rounded-full bg-[#1DB954] text-black text-[10px] font-extrabold shrink-0">
+              Queue (${getCartCount()})
+            </button>
+          </div>
+          <div class="w-full h-[2.5px] bg-white/20">
+            <div class="h-full bg-[#1DB954] transition-all duration-300" style="width:${ord.progress}%"></div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderBottomNav(activeTab, interactive = true) {
+      const count = getCartCount();
+      const item = (tab, label, svg, badge = 0) => {
+        const isActive = activeTab === tab;
+        return `
+          <button ${interactive ? `onclick="navigate('${tab}')"` : ''} class="flex-1 flex flex-col items-center justify-center py-1.5 gap-1 transition-colors ${isActive ? 'text-white' : 'text-[#B3B3B3] hover:text-white'}">
+            <div class="relative">
+              ${svg}
+              ${badge > 0 ? `<span class="absolute -top-1.5 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-[#1DB954] text-black text-[10px] font-black flex items-center justify-center">${badge}</span>` : ''}
+            </div>
+            <span class="text-[10px] font-semibold">${label}</span>
+          </button>
+        `;
+      };
+      return `
+        <nav class="w-full bg-gradient-to-t from-black via-black/95 to-black/85 border-t border-white/5 px-2 pb-4 pt-1 flex items-center justify-around shrink-0 z-20">
+          ${item('home', 'Home', `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="${activeTab==='home'?'currentColor':'none'}" stroke="currentColor" stroke-width="2"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z"/></svg>`)}
+          ${item('search', 'Search', `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${activeTab==='search'?'2.8':'2'}"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>`)}
+          ${item('checkout', 'Queue', `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>`, count)}
+          ${item('premium', 'Premium', `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="${activeTab==='premium'?'#1DB954':'none'}" stroke="${activeTab==='premium'?'#1DB954':'currentColor'}" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M7.5 10.5c3-1 6-1 9 0M8.5 13.5c2.2-.7 4.8-.7 7 0" stroke="${activeTab==='premium'?'#000':'currentColor'}"/></svg>`)}
+        </nav>
+      `;
+    }
+
+    // =========================================================================
+    // 5. SCREEN 1: HOME ("DISCOVER")
+    // =========================================================================
+    function renderHomeScreen(interactive = true) {
+      const pills = ['All', 'Biryani', 'Pizza', 'Burgers', 'Rolls & Wraps', 'Fried Chicken', 'Asian & Momos', 'South Indian', 'Desserts'];
+      const pill = state.activeCravingPill;
+
+      const quickAccess = [
+        { type: 'liked', title: 'Liked Dishes', colors: ['#4C1D95', '#1E1B4B'], emoji: '💚' },
+        { type: 'rest', id: 'arsalan', title: 'Arsalan', colors: ['#B45309', '#3B1806'], emoji: '🍛' },
+        { type: 'rest', id: 'dominos', title: "Domino's Pizza", colors: ['#006491', '#002B42'], emoji: '🍕' },
+        { type: 'rest', id: 'burgerking', title: 'Burger King', colors: ['#D62300', '#501000'], emoji: '🍔' },
+        { type: 'rest', id: 'kolkatadelight', title: 'Kolkata Delight', colors: ['#D97706', '#451A03'], emoji: '🌯' },
+        { type: 'rest', id: 'kfc', title: 'KFC', colors: ['#E4002B', '#4D000E'], emoji: '🍗' }
+      ];
+
+      const pillToCuisine = {
+        'Biryani': 'biryani', 'Pizza': 'pizza', 'Burgers': 'burgers',
+        'Rolls & Wraps': 'rolls', 'Fried Chicken': 'chicken',
+        'Asian & Momos': 'asian', 'South Indian': 'south', 'Desserts': 'desserts'
+      };
+
+      const filteredRestaurants = pill === 'All'
+        ? RESTAURANTS
+        : RESTAURANTS.filter(r => r.cuisineId === pillToCuisine[pill]);
+
+      const recDishes = (pill === 'All'
+        ? ['ars-1', 'dom-2', 'bk-2', 'kd-1', 'kfc-2', 'mcd-3'].map(id => DISH_MAP[id])
+        : ALL_DISHES.filter(d => d.cuisineId === pillToCuisine[pill]).slice(0, 4)
+      ).filter(Boolean);
+
+      return `
+        <div class="flex flex-col h-full bg-[#121212] ${interactive ? 'screen-animate' : ''}">
+          ${renderStatusBar()}
+          <div class="flex-1 overflow-y-auto phone-scroll px-4 pt-1 pb-4 space-y-5">
+            <!-- Greeting Header -->
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-full bg-[#1DB954] text-black flex items-center justify-center text-xs font-black">A</div>
+                <h2 class="text-lg font-black text-white tracking-tight">${getGreeting()}</h2>
+              </div>
+              <button ${interactive ? `onclick="openJamModal()"` : ''} class="text-[11px] font-bold bg-[#242424] hover:bg-[#282828] text-[#1DB954] px-3 py-1.5 rounded-full border border-[#1DB954]/30 flex items-center gap-1.5">
+                <span>👥</span><span>Group Jam</span>
+              </button>
+            </div>
+
+            <!-- Craving Filter Pills -->
+            <div class="flex items-center gap-2 overflow-x-auto phone-scroll">
+              ${pills.map(p => `
+                <button ${interactive ? `onclick="setCravingPill('${p}')"` : ''} class="px-3 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap transition-colors ${pill === p ? 'bg-[#1DB954] text-black' : 'bg-[#242424] text-white hover:bg-[#282828]'}">
+                  ${p}
+                </button>
+              `).join('')}
+            </div>
+
+            <!-- 2x3 Spotify Quick Access Grid -->
+            <div class="grid grid-cols-2 gap-2">
+              ${quickAccess.map(q => `
+                <button ${interactive ? `onclick="${q.type === 'liked' ? `navigate('liked')` : `openRestaurant('${q.id}')`}"` : ''} class="flex items-center gap-2.5 bg-[#242424]/90 hover:bg-[#2A2A2A] rounded-md overflow-hidden pr-2 transition-colors text-left">
+                  <div class="w-11 h-11 shrink-0">${renderAlbumArt(q.colors, q.emoji)}</div>
+                  <span class="text-[11px] font-bold text-white leading-tight line-clamp-2">${q.title}</span>
+                </button>
+              `).join('')}
+            </div>
+
+            <!-- Made For You Mixes -->
+            <div>
+              <h3 class="text-sm font-black text-white mb-2.5">Made For You</h3>
+              <div class="flex gap-3 overflow-x-auto phone-scroll pb-1">
+                ${MIXES.map(m => `
+                  <div ${interactive ? `onclick="openMix('${m.id}')"` : ''} class="w-32 shrink-0 cursor-pointer group">
+                    <div class="w-32 h-32 rounded-lg overflow-hidden shadow-lg relative mb-1.5">
+                      ${renderAlbumArt(m.colors, m.emoji, 'MIX')}
+                      <div class="absolute bottom-2 right-2 w-8 h-8 rounded-full bg-[#1DB954] text-black flex items-center justify-center shadow-lg">
+                        <svg class="w-3.5 h-3.5 ml-0.5" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                      </div>
+                    </div>
+                    <p class="text-[11px] font-bold text-white truncate">${m.title}</p>
+                    <p class="text-[10px] text-[#B3B3B3] truncate">${m.subtitle}</p>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+
+            <!-- Recommended For You -->
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <h3 class="text-sm font-black text-white">Recommended For You</h3>
+                <span class="text-[10px] text-[#1DB954] font-semibold">${pill === 'All' ? 'Based on your taste' : pill}</span>
+              </div>
+              <div class="space-y-2">
+                ${recDishes.slice(0, 4).map(d => {
+                  const qty = state.cart[d.id] || 0;
+                  return `
+                    <div class="flex items-center gap-2.5 bg-[#181818] hover:bg-[#242424] p-2 rounded-lg transition-colors">
+                      <div ${interactive ? `onclick="openRestaurant('${d.restaurantId}')"` : ''} class="w-11 h-11 rounded-md overflow-hidden shrink-0 cursor-pointer">
+                        ${renderAlbumArt(d.colors, d.emoji)}
+                      </div>
+                      <div ${interactive ? `onclick="openRestaurant('${d.restaurantId}')"` : ''} class="flex-1 min-w-0 cursor-pointer">
+                        <div class="flex items-center gap-1.5">
+                          ${renderVegDot(d.veg)}
+                          <p class="text-xs font-bold text-white truncate">${d.name}</p>
+                        </div>
+                        <p class="text-[10px] text-[#B3B3B3] truncate">${d.restaurantName} • ₹${d.price}</p>
+                      </div>
+                      ${qty > 0 ? `
+                        <div class="flex items-center bg-[#1DB954] text-black rounded-full px-1.5 py-0.5 gap-1.5 text-[11px] font-black shrink-0">
+                          <button ${interactive ? `onclick="updateCart('${d.id}', -1)"` : ''} class="w-4 h-4">−</button>
+                          <span>${qty}</span>
+                          <button ${interactive ? `onclick="updateCart('${d.id}', 1)"` : ''} class="w-4 h-4">+</button>
+                        </div>
+                      ` : `
+                        <button ${interactive ? `onclick="updateCart('${d.id}', 1)"` : ''} class="px-2.5 py-1 rounded-full bg-white/10 hover:bg-[#1DB954] hover:text-black text-white text-[10px] font-extrabold transition shrink-0">
+                          + Add
+                        </button>
+                      `}
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <!-- Popular Cuisines (Artists) -->
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <h3 class="text-sm font-black text-white">Popular Cuisines</h3>
+                <span class="text-[10px] text-[#B3B3B3] font-semibold">Artists</span>
+              </div>
+              <div class="flex gap-3 overflow-x-auto phone-scroll pb-1">
+                ${CUISINES.map(c => `
+                  <button ${interactive ? `onclick="jumpToSearchCuisine('${c.id}')"` : ''} class="flex flex-col items-center gap-1 shrink-0 group">
+                    <div class="w-14 h-14 rounded-full bg-gradient-to-br ${c.color} flex items-center justify-center text-xl shadow-md border border-white/10 group-hover:scale-105 transition-transform">
+                      ${c.emoji}
+                    </div>
+                    <span class="text-[10px] font-semibold text-[#E5E5E5] max-w-[64px] truncate">${c.short}</span>
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+
+            <!-- Top Restaurants (Albums) -->
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <h3 class="text-sm font-black text-white">Top Restaurants</h3>
+                <span class="text-[10px] text-[#B3B3B3] font-semibold">Albums</span>
+              </div>
+              <div class="flex gap-3 overflow-x-auto phone-scroll pb-1">
+                ${filteredRestaurants.map(r => `
+                  <div ${interactive ? `onclick="openRestaurant('${r.id}')"` : ''} class="w-32 shrink-0 cursor-pointer group">
+                    <div class="w-32 h-32 rounded-lg overflow-hidden shadow-lg relative mb-1.5">
+                      ${renderAlbumArt(r.colors, r.emoji, r.badge)}
+                    </div>
+                    <p class="text-xs font-bold text-white truncate">${r.name}</p>
+                    <p class="text-[10px] text-[#B3B3B3] truncate">${r.rating} ★ • ${r.eta} • ${r.cuisine}</p>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+
+          ${renderMiniBar(interactive)}
+          ${renderBottomNav('home', interactive)}
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 6. SCREEN 2: SEARCH & BROWSE
+    // =========================================================================
+    function renderSearchResultsHTML(interactive = true) {
+      const q = state.searchQuery.trim().toLowerCase();
+      const cFilter = state.searchCuisineFilter;
+
+      if (!q && !cFilter) {
+        return `
+          <div class="mt-3">
+            <p class="text-xs font-extrabold text-white mb-2.5">Browse All</p>
+            <div class="grid grid-cols-2 gap-2.5">
+              ${CUISINES.map(c => `
+                <button ${interactive ? `onclick="selectSearchCuisine('${c.id}')"` : ''} class="h-20 rounded-xl p-3 text-left relative overflow-hidden shadow-md transition-transform active:scale-95" style="background:${c.tile}">
+                  <span class="text-xs font-black text-white leading-tight block pr-6">${c.name}</span>
+                  <span class="text-3xl absolute -bottom-1 right-1 rotate-12 opacity-90">${c.emoji}</span>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      const matchedDishes = ALL_DISHES.filter(d => {
+        const matchC = !cFilter || d.cuisineId === cFilter;
+        const matchQ = !q || d.name.toLowerCase().includes(q) || d.restaurantName.toLowerCase().includes(q) || d.cuisine.toLowerCase().includes(q);
+        return matchC && matchQ;
+      });
+
+      const matchedRests = RESTAURANTS.filter(r => {
+        const matchC = !cFilter || r.cuisineId === cFilter;
+        const matchQ = !q || r.name.toLowerCase().includes(q) || r.cuisine.toLowerCase().includes(q) || r.dishes.some(d => d.name.toLowerCase().includes(q));
+        return matchC && matchQ;
+      });
+
+      if (matchedDishes.length === 0 && matchedRests.length === 0) {
+        return `
+          <div class="py-12 text-center">
+            <p class="text-2xl mb-2">🍽️</p>
+            <p class="text-sm font-bold text-white">No matches found</p>
+            <p class="text-xs text-[#B3B3B3] mt-1">Try Arsalan, Whopper, Domino's, Zinger, or Momos</p>
+          </div>
+        `;
+      }
+
+      const topRest = matchedRests[0];
+      return `
+        <div class="space-y-4 mt-3">
+          ${cFilter ? `
+            <div class="flex items-center justify-between bg-[#1DB954]/15 border border-[#1DB954]/30 px-3 py-1.5 rounded-lg">
+              <span class="text-[11px] font-bold text-[#1DB954]">${CUISINES.find(c => c.id === cFilter)?.name}</span>
+              <button ${interactive ? `onclick="clearSearch()"` : ''} class="text-[10px] font-extrabold text-white underline">Clear</button>
+            </div>
+          ` : ''}
+
+          ${topRest && q ? `
+            <div>
+              <p class="text-[11px] font-extrabold uppercase tracking-wider text-[#B3B3B3] mb-2">Top Result</p>
+              <div ${interactive ? `onclick="openRestaurant('${topRest.id}')"` : ''} class="p-3 rounded-xl bg-[#181818] hover:bg-[#242424] cursor-pointer flex items-center gap-3 border border-white/5">
+                <div class="w-14 h-14 rounded-lg overflow-hidden shrink-0">${renderAlbumArt(topRest.colors, topRest.emoji)}</div>
+                <div class="flex-1 min-w-0">
+                  <p class="text-sm font-black text-white truncate">${topRest.name}</p>
+                  <p class="text-[11px] text-[#B3B3B3]">Restaurant • ${topRest.cuisine} • ${topRest.rating} ★</p>
+                </div>
+              </div>
+            </div>
+          ` : ''}
+
+          ${matchedRests.length > 0 ? `
+            <div>
+              <p class="text-[11px] font-extrabold uppercase tracking-wider text-[#B3B3B3] mb-2">Restaurants</p>
+              <div class="space-y-2">
+                ${matchedRests.slice(0, 5).map(r => `
+                  <div ${interactive ? `onclick="openRestaurant('${r.id}')"` : ''} class="flex items-center gap-3 p-2 rounded-lg bg-[#181818] hover:bg-[#242424] cursor-pointer">
+                    <div class="w-11 h-11 rounded-md overflow-hidden shrink-0">${renderAlbumArt(r.colors, r.emoji)}</div>
+                    <div class="flex-1 min-w-0">
+                      <p class="text-xs font-bold text-white truncate">${r.name}</p>
+                      <p class="text-[10px] text-[#B3B3B3] truncate">${r.cuisine} • ${r.rating} ★ • ${r.eta}</p>
+                    </div>
+                    <svg class="w-4 h-4 text-[#B3B3B3]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          ` : ''}
+
+          ${matchedDishes.length > 0 ? `
+            <div>
+              <p class="text-[11px] font-extrabold uppercase tracking-wider text-[#B3B3B3] mb-2">Dishes</p>
+              <div class="space-y-2">
+                ${matchedDishes.slice(0, 12).map(d => {
+                  const qty = state.cart[d.id] || 0;
+                  return `
+                    <div class="flex items-center gap-2.5 p-2 rounded-lg bg-[#181818]">
+                      <div class="w-10 h-10 rounded-md overflow-hidden shrink-0">${renderAlbumArt(d.colors, d.emoji)}</div>
+                      <div class="flex-1 min-w-0">
+                        <div class="flex items-center gap-1.5">
+                          ${renderVegDot(d.veg)}
+                          <p class="text-xs font-bold text-white truncate">${d.name}</p>
+                        </div>
+                        <p class="text-[10px] text-[#B3B3B3] truncate">${d.restaurantName} • ₹${d.price}</p>
+                      </div>
+                      ${qty > 0 ? `
+                        <div class="flex items-center bg-[#1DB954] text-black rounded-full px-1.5 py-0.5 gap-1.5 text-[11px] font-black shrink-0">
+                          <button ${interactive ? `onclick="updateCart('${d.id}', -1)"` : ''} class="w-4 h-4">−</button>
+                          <span>${qty}</span>
+                          <button ${interactive ? `onclick="updateCart('${d.id}', 1)"` : ''} class="w-4 h-4">+</button>
+                        </div>
+                      ` : `
+                        <button ${interactive ? `onclick="updateCart('${d.id}', 1)"` : ''} class="w-7 h-7 rounded-full border border-white/25 hover:border-[#1DB954] hover:text-[#1DB954] text-white flex items-center justify-center text-sm font-bold shrink-0">+</button>
+                      `}
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    function renderSearchScreen(interactive = true) {
+      const chips = ['Arsalan Biryani', 'Whopper', 'Kathi Roll', "Domino's", 'Zinger', 'Momos', 'McSpicy'];
+      return `
+        <div class="flex flex-col h-full bg-[#121212] ${interactive ? 'screen-animate' : ''}">
+          ${renderStatusBar()}
+          <div class="px-4 pt-2 pb-2 shrink-0">
+            <h2 class="text-xl font-black text-white mb-2.5">Search</h2>
+            <div class="relative flex items-center">
+              <svg class="w-4 h-4 text-black absolute left-3 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
+              <input
+                id="${interactive ? 'liveSearchInput' : ''}"
+                type="text"
+                value="${state.searchQuery}"
+                placeholder="What do you want to eat?"
+                ${interactive ? `oninput="onSearchInput(this.value)"` : 'disabled'}
+                class="w-full bg-white text-black placeholder-[#555] text-xs font-semibold pl-9 pr-8 py-2.5 rounded-lg outline-none"
+              />
+              ${(state.searchQuery || state.searchCuisineFilter) && interactive ? `
+                <button onclick="clearSearch()" class="absolute right-2.5 text-black/70 hover:text-black font-black text-sm">×</button>
+              ` : ''}
+            </div>
+            <div class="flex items-center gap-1.5 overflow-x-auto phone-scroll mt-2.5">
+              ${chips.map(ch => `
+                <button ${interactive ? `onclick="quickSearchChip('${ch}')"` : ''} class="px-2.5 py-1 rounded-full bg-[#242424] hover:bg-[#282828] text-[10px] font-semibold text-white whitespace-nowrap">
+                  ${ch}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div id="${interactive ? 'searchResultsMount' : ''}" class="flex-1 overflow-y-auto phone-scroll px-4 pb-4">
+            ${renderSearchResultsHTML(interactive)}
+          </div>
+
+          ${renderMiniBar(interactive)}
+          ${renderBottomNav('search', interactive)}
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 7. SCREEN 3: RESTAURANT ALBUM VIEW, MIX VIEW & LIKED DISHES
+    // =========================================================================
+    function renderRestaurantScreen(interactive = true) {
+      const rest = RESTAURANTS.find(r => r.id === (interactive ? state.activeRestaurantId : 'arsalan')) || RESTAURANTS[0];
+      const isFollowed = state.followedRestaurants.has(rest.id);
+
+      return `
+        <div class="flex flex-col h-full bg-[#121212] ${interactive ? 'screen-animate' : ''}">
+          ${renderStatusBar()}
+          <div class="flex-1 overflow-y-auto phone-scroll">
+            <div class="px-4 pt-1 pb-4" style="background: linear-gradient(180deg, ${rest.colors[0]} 0%, ${rest.colors[1]} 65%, #121212 100%);">
+              <div class="flex items-center justify-between mb-3">
+                <button ${interactive ? `onclick="navigate('home')"` : ''} class="w-8 h-8 rounded-full bg-black/40 flex items-center justify-center text-white">
+                  <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 18l-6-6 6-6"/></svg>
+                </button>
+                <span class="text-[10px] font-extrabold uppercase tracking-widest text-white/80">Restaurant</span>
+                <button ${interactive ? `onclick="openJamModal()"` : ''} class="px-2.5 py-1 rounded-full bg-black/40 text-[10px] font-bold text-[#1DB954]">👥 Jam</button>
+              </div>
+
+              <div class="w-36 h-36 mx-auto rounded-lg overflow-hidden shadow-2xl mb-3">
+                ${renderAlbumArt(rest.colors, rest.emoji, rest.badge)}
+              </div>
+
+              <div class="flex items-center gap-1.5">
+                <h2 class="text-xl font-black text-white leading-tight">${rest.name}</h2>
+                <span class="text-[11px] text-[#38BDF8]" title="Verified Kitchen">✔</span>
+              </div>
+              <p class="text-xs font-bold text-white/90 mt-0.5">${rest.cuisine}</p>
+              <p class="text-[11px] text-[#D4D4D4] mt-0.5">${rest.rating} ★ • ${rest.eta} • <span class="text-[#1DB954] font-bold">₹0 fee above ₹199</span></p>
+
+              <!-- Action Row: Follow, Shuffle, Big Play -->
+              <div class="flex items-center justify-between mt-3">
+                <div class="flex items-center gap-3">
+                  <button ${interactive ? `onclick="toggleFollowRestaurant('${rest.id}')"` : ''} class="p-1.5 transition">
+                    <svg class="w-6 h-6 ${isFollowed ? 'text-[#1DB954] fill-[#1DB954]' : 'text-white/80'}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+                  </button>
+                  <button ${interactive ? `onclick="shuffleDish('${rest.id}')"` : ''} title="Surprise Me" class="px-3 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-[11px] font-bold text-white flex items-center gap-1">
+                    <span>🔀</span><span>Surprise Me</span>
+                  </button>
+                </div>
+                <button ${interactive ? `onclick="quickPlayBestseller('${rest.id}')"` : ''} title="Quick-Order #1 Bestseller" class="w-12 h-12 rounded-full bg-[#1DB954] text-black flex items-center justify-center shadow-xl active:scale-95 transition">
+                  <svg class="w-5 h-5 ml-0.5" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- Numbered Menu Tracklist -->
+            <div class="px-4 pb-4 space-y-1">
+              ${rest.dishes.map((d, idx) => {
+                const qty = state.cart[d.id] || 0;
+                const liked = state.likedDishes.has(d.id);
+                return `
+                  <div class="flex items-center gap-2.5 py-2.5 px-1 rounded-md hover:bg-white/5">
+                    <span class="w-4 text-xs font-bold ${qty > 0 ? 'text-[#1DB954]' : 'text-[#B3B3B3]'} text-center">${idx + 1}</span>
+                    <div class="flex-1 min-w-0">
+                      <div class="flex items-center gap-1.5">
+                        ${renderVegDot(d.veg)}
+                        <p class="text-xs font-bold ${qty > 0 ? 'text-[#1DB954]' : 'text-white'} truncate">${d.name}</p>
+                      </div>
+                      <div class="flex items-center gap-1.5 mt-0.5">
+                        ${renderTagPill(d.tag)}
+                        <span class="text-[10px] text-[#B3B3B3] truncate">${d.meta}</span>
+                      </div>
+                    </div>
+                    <button ${interactive ? `onclick="toggleLikeDish('${d.id}')"` : ''} class="p-1 shrink-0">
+                      <svg class="w-4 h-4 ${liked ? 'text-[#1DB954] fill-[#1DB954]' : 'text-[#727272]'}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+                    </button>
+                    <div class="flex items-center gap-2 shrink-0">
+                      <span class="text-xs font-bold text-white">₹${d.price}</span>
+                      ${qty > 0 ? `
+                        <div class="flex items-center bg-[#1DB954] text-black rounded-full px-1.5 py-0.5 gap-1.5 text-xs font-black">
+                          <button ${interactive ? `onclick="updateCart('${d.id}', -1)"` : ''} class="w-4 h-4">−</button>
+                          <span>${qty}</span>
+                          <button ${interactive ? `onclick="updateCart('${d.id}', 1)"` : ''} class="w-4 h-4">+</button>
+                        </div>
+                      ` : `
+                        <button ${interactive ? `onclick="updateCart('${d.id}', 1)"` : ''} class="w-7 h-7 rounded-full border border-white/25 hover:border-[#1DB954] hover:text-[#1DB954] text-white flex items-center justify-center text-sm font-bold">+</button>
+                      `}
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          ${renderMiniBar(interactive)}
+          ${renderBottomNav('home', interactive)}
+        </div>
+      `;
+    }
+
+    function renderMixScreen() {
+      const mix = MIXES.find(m => m.id === state.activeMixId) || MIXES[0];
+      const dishes = mix.dishIds.map(id => DISH_MAP[id]).filter(Boolean);
+      return `
+        <div class="flex flex-col h-full bg-[#121212] screen-animate">
+          ${renderStatusBar()}
+          <div class="flex-1 overflow-y-auto phone-scroll">
+            <div class="px-4 pt-1 pb-4" style="background: linear-gradient(180deg, ${mix.colors[0]} 0%, ${mix.colors[1]} 65%, #121212 100%);">
+              <button onclick="navigate('home')" class="w-8 h-8 rounded-full bg-black/40 flex items-center justify-center text-white mb-3">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 18l-6-6 6-6"/></svg>
+              </button>
+              <div class="w-36 h-36 mx-auto rounded-lg overflow-hidden shadow-2xl mb-3">${renderAlbumArt(mix.colors, mix.emoji, 'PLAYLIST')}</div>
+              <h2 class="text-xl font-black text-white">${mix.title}</h2>
+              <p class="text-xs text-[#D4D4D4] mt-0.5">${mix.subtitle}</p>
+            </div>
+            <div class="px-4 pb-4 space-y-2">
+              ${dishes.map((d, idx) => {
+                const qty = state.cart[d.id] || 0;
+                return `
+                  <div class="flex items-center gap-2.5 py-2 px-1">
+                    <span class="w-4 text-xs font-bold text-[#B3B3B3]">${idx + 1}</span>
+                    <div class="w-10 h-10 rounded overflow-hidden shrink-0">${renderAlbumArt(d.colors, d.emoji)}</div>
+                    <div class="flex-1 min-w-0">
+                      <p class="text-xs font-bold text-white truncate">${d.name}</p>
+                      <p class="text-[10px] text-[#B3B3B3] truncate">${d.restaurantName} • ₹${d.price}</p>
+                    </div>
+                    ${qty > 0 ? `
+                      <div class="flex items-center bg-[#1DB954] text-black rounded-full px-1.5 py-0.5 gap-1.5 text-xs font-black">
+                        <button onclick="updateCart('${d.id}', -1)" class="w-4 h-4">−</button>
+                        <span>${qty}</span>
+                        <button onclick="updateCart('${d.id}', 1)" class="w-4 h-4">+</button>
+                      </div>
+                    ` : `
+                      <button onclick="updateCart('${d.id}', 1)" class="px-2.5 py-1 rounded-full bg-[#1DB954] text-black text-[10px] font-black">+ Queue</button>
+                    `}
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+          ${renderMiniBar(true)}
+          ${renderBottomNav('home', true)}
+        </div>
+      `;
+    }
+
+    function renderLikedScreen() {
+      const dishes = Array.from(state.likedDishes).map(id => DISH_MAP[id]).filter(Boolean);
+      return `
+        <div class="flex flex-col h-full bg-[#121212] screen-animate">
+          ${renderStatusBar()}
+          <div class="flex-1 overflow-y-auto phone-scroll">
+            <div class="px-4 pt-1 pb-4 bg-gradient-to-b from-[#4C1D95] via-[#2E1065] to-[#121212]">
+              <button onclick="navigate('home')" class="w-8 h-8 rounded-full bg-black/40 flex items-center justify-center text-white mb-3">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 18l-6-6 6-6"/></svg>
+              </button>
+              <h2 class="text-2xl font-black text-white">Liked Dishes</h2>
+              <p class="text-xs text-[#D4D4D4] mt-0.5">${dishes.length} saved tracks</p>
+            </div>
+            <div class="px-4 pb-4 space-y-2">
+              ${dishes.map(d => `
+                <div class="flex items-center gap-2.5 py-2 px-1">
+                  <div class="w-10 h-10 rounded overflow-hidden shrink-0">${renderAlbumArt(d.colors, d.emoji)}</div>
+                  <div class="flex-1 min-w-0">
+                    <p class="text-xs font-bold text-white truncate">${d.name}</p>
+                    <p class="text-[10px] text-[#B3B3B3] truncate">${d.restaurantName} • ₹${d.price}</p>
+                  </div>
+                  <button onclick="updateCart('${d.id}', 1)" class="px-2.5 py-1 rounded-full bg-[#1DB954] text-black text-[10px] font-black">+ Queue</button>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+          ${renderMiniBar(true)}
+          ${renderBottomNav('home', true)}
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 8. SCREEN 4: MUSIC-STYLE ORDER QUEUE / CHECKOUT ("UP NEXT")
+    // =========================================================================
+    function renderCheckoutScreen(interactive = true) {
+      const entries = Object.entries(state.cart).filter(([, q]) => q > 0);
+      const bill = getBillDetails();
+      const progressPct = Math.min(100, Math.round((bill.subtotal / 199) * 100));
+
+      return `
+        <div class="flex flex-col h-full bg-[#121212] ${interactive ? 'screen-animate' : ''}">
+          ${renderStatusBar()}
+          <div class="px-4 pt-1 pb-2 flex items-center justify-between border-b border-white/5 shrink-0">
+            <div>
+              <p class="text-[10px] font-extrabold uppercase tracking-wider text-[#1DB954]">Up Next • Order Queue</p>
+              <h2 class="text-base font-black text-white">${getCartCount()} Items • Est. 25 min</h2>
+            </div>
+            <button ${interactive ? `onclick="openJamModal()"` : ''} class="text-[10px] font-bold bg-[#242424] px-2.5 py-1.5 rounded-full text-[#1DB954]">
+              👥 Split Jam
+            </button>
+          </div>
+
+          <div class="flex-1 overflow-y-auto phone-scroll px-4 py-3 space-y-4">
+            ${entries.length === 0 ? `
+              <div class="py-12 text-center space-y-3">
+                <p class="text-3xl">🎧</p>
+                <p class="text-sm font-bold text-white">Your Order Queue is empty</p>
+                <p class="text-xs text-[#B3B3B3]">Add dishes from Home or Search to queue your meal.</p>
+                <button ${interactive ? `onclick="navigate('home')"` : ''} class="px-5 py-2 rounded-full bg-[#1DB954] text-black text-xs font-black">Browse Dishes</button>
+              </div>
+            ` : `
+              <!-- Queued Dishes -->
+              <div class="space-y-2">
+                ${entries.map(([id, qty]) => {
+                  const d = DISH_MAP[id];
+                  if (!d) return '';
+                  return `
+                    <div class="flex items-center gap-2.5 bg-[#181818] p-2 rounded-lg">
+                      <div class="w-10 h-10 rounded-md overflow-hidden shrink-0">${renderAlbumArt(d.colors, d.emoji)}</div>
+                      <div class="flex-1 min-w-0">
+                        <p class="text-xs font-bold text-white truncate">${d.name}</p>
+                        <p class="text-[10px] text-[#B3B3B3] truncate">${d.restaurantName} • ₹${d.price}</p>
+                      </div>
+                      <div class="flex items-center bg-[#282828] rounded-full px-1.5 py-0.5 gap-2 text-xs font-bold shrink-0">
+                        <button ${interactive ? `onclick="updateCart('${id}', -1)"` : ''} class="w-4 h-4 text-[#B3B3B3] hover:text-white">−</button>
+                        <span class="text-[#1DB954]">${qty}</span>
+                        <button ${interactive ? `onclick="updateCart('${id}', 1)"` : ''} class="w-4 h-4 text-[#B3B3B3] hover:text-white">+</button>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+
+              <!-- Recommended Next (Quick Add-Ons) -->
+              <div>
+                <p class="text-[11px] font-extrabold text-[#B3B3B3] mb-2">Recommended Next</p>
+                <div class="flex gap-2 overflow-x-auto phone-scroll pb-1">
+                  ${QUICK_ADDONS.map(item => {
+                    const d = DISH_MAP[item.id];
+                    if (!d) return '';
+                    return `
+                      <button ${interactive ? `onclick="updateCart('${d.id}', 1)"` : ''} class="flex items-center gap-2 bg-[#181818] hover:bg-[#282828] px-2.5 py-1.5 rounded-lg shrink-0 border border-white/5">
+                        <span class="text-sm">${d.emoji}</span>
+                        <div class="text-left">
+                          <p class="text-[10px] font-bold text-white">${item.label}</p>
+                          <p class="text-[9px] text-[#1DB954] font-bold">+ ₹${d.price}</p>
+                        </div>
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+
+              <!-- Spoonify Premium Convenience Fee Engine -->
+              <div class="rounded-xl p-3 border ${bill.feeWaived ? 'bg-[#1DB954]/15 border-[#1DB954]/40' : 'bg-[#181818] border-white/10'}">
+                ${bill.feeWaived ? `
+                  <div class="flex items-center justify-between">
+                    <div>
+                      <span class="text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#1DB954] text-black">PREMIUM UNLOCKED</span>
+                      <p class="text-xs font-extrabold text-white mt-1">₹0 Convenience & Delivery Fee</p>
+                      <p class="text-[10px] text-[#D4D4D4]">Saved ₹49 on your order above ₹199.</p>
+                    </div>
+                    <span class="text-xl">✨</span>
+                  </div>
+                ` : state.isPremium ? `
+                  <p class="text-xs font-bold text-white">Add ₹${bill.amountForFree} more to unlock ₹0 convenience fee</p>
+                  <div class="w-full h-1.5 bg-white/15 rounded-full mt-2 overflow-hidden">
+                    <div class="h-full bg-[#1DB954] rounded-full" style="width:${progressPct}%"></div>
+                  </div>
+                ` : `
+                  <div class="flex items-center justify-between gap-2">
+                    <div>
+                      <p class="text-xs font-bold text-white">Skip ₹49 fee with Premium</p>
+                      <p class="text-[10px] text-[#B3B3B3]">₹0 convenience & delivery above ₹199</p>
+                    </div>
+                    <button ${interactive ? `onclick="togglePremium()"` : ''} class="px-3 py-1.5 rounded-full bg-[#1DB954] text-black text-[10px] font-black shrink-0">Activate</button>
+                  </div>
+                `}
+              </div>
+
+              <!-- Kitchen Equalizer -->
+              <div class="bg-[#181818] rounded-xl p-3 space-y-2.5 border border-white/5">
+                <p class="text-[11px] font-extrabold text-white">🎛️ Kitchen Equalizer</p>
+                <div class="flex items-center justify-between gap-1.5">
+                  <span class="text-[10px] text-[#B3B3B3]">Spice</span>
+                  <div class="flex gap-1 flex-wrap justify-end">
+                    ${['Mild', 'Medium', 'Spicy', 'Extra Fire'].map(lvl => `
+                      <button ${interactive ? `onclick="setSpice('${lvl}')"` : ''} class="px-2 py-0.5 rounded-full text-[9px] font-bold ${state.spiceLevel === lvl ? 'bg-[#1DB954] text-black' : 'bg-[#282828] text-[#B3B3B3]'}">
+                        ${lvl}
+                      </button>
+                    `).join('')}
+                  </div>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="text-[10px] text-[#B3B3B3]">Eco-Friendly (No Cutlery)</span>
+                  <button ${interactive ? `onclick="toggleCutlery()"` : ''} class="w-9 h-5 rounded-full transition-colors p-0.5 ${state.ecoCutlery ? 'bg-[#1DB954]' : 'bg-[#333]'}">
+                    <div class="w-4 h-4 rounded-full bg-white transition-transform ${state.ecoCutlery ? 'translate-x-4' : 'translate-x-0'}"></div>
+                  </button>
+                </div>
+                <input
+                  type="text"
+                  value="${state.deliveryNote}"
+                  ${interactive ? `oninput="state.deliveryNote = this.value"` : 'disabled'}
+                  placeholder="Special instructions (e.g. Ring bell once)..."
+                  class="w-full bg-[#242424] text-white placeholder-[#727272] text-[10px] px-2.5 py-2 rounded-lg outline-none"
+                />
+              </div>
+
+              <!-- Connect to Payment (Spotify Connect Style) -->
+              <div class="bg-[#181818] rounded-xl p-3 border border-white/5">
+                <p class="text-[11px] font-extrabold text-white mb-2">📡 Connect to Payment</p>
+                <div class="space-y-1.5">
+                  ${PAYMENT_METHODS.map(pm => {
+                    const active = state.paymentMethod === pm.id;
+                    return `
+                      <button ${interactive ? `onclick="setPayment('${pm.id}')"` : ''} class="w-full flex items-center justify-between p-2 rounded-lg transition-colors ${active ? 'bg-[#1DB954]/15 border border-[#1DB954]/50' : 'bg-[#242424] border border-transparent'}">
+                        <div class="flex items-center gap-2.5 text-left">
+                          <span class="text-base">${pm.icon}</span>
+                          <div>
+                            <p class="text-xs font-bold ${active ? 'text-[#1DB954]' : 'text-white'}">${pm.name}</p>
+                            <p class="text-[10px] text-[#B3B3B3]">${pm.sub}</p>
+                          </div>
+                        </div>
+                        ${active ? `
+                          <div class="flex items-end gap-[2px] h-3.5 pr-1">
+                            <span class="eq-bar"></span><span class="eq-bar"></span><span class="eq-bar"></span>
+                          </div>
+                        ` : ''}
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+
+              <!-- Bill Summary -->
+              <div class="bg-[#181818] rounded-xl p-3 text-xs space-y-1.5 border border-white/5">
+                <div class="flex justify-between text-[#B3B3B3]"><span>Item Subtotal</span><span>₹${bill.subtotal}</span></div>
+                <div class="flex justify-between text-[#B3B3B3]">
+                  <span>Convenience & Delivery</span>
+                  <span>${bill.feeWaived ? `<s class="text-[#727272] mr-1">₹${bill.baseFee}</s><span class="text-[#1DB954] font-bold">₹0 (Premium)</span>` : `₹${bill.finalFee}`}</span>
+                </div>
+                <div class="flex justify-between text-[#B3B3B3]"><span>Taxes (5%)</span><span>₹${bill.gst}</span></div>
+                <div class="pt-1.5 border-t border-white/10 flex justify-between text-sm font-black text-white">
+                  <span>Grand Total</span><span>₹${bill.grandTotal}</span>
+                </div>
+              </div>
+
+              <!-- Play Order CTA -->
+              <button ${interactive ? `onclick="placeOrder()"` : ''} class="w-full py-3.5 rounded-full bg-[#1DB954] hover:bg-[#1ED760] active:scale-[0.98] transition-all text-black font-black text-sm shadow-xl shadow-[#1DB954]/25 flex items-center justify-center gap-2">
+                <span>▶ Play Order • ₹${bill.grandTotal}</span>
+              </button>
+            `}
+          </div>
+
+          ${renderBottomNav('checkout', interactive)}
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 9. SCREEN 5: NOW DELIVERING PLAYER ("NOW PLAYING")
+    // =========================================================================
+    function renderTrackerScreen(interactive = true) {
+      const ord = state.activeOrder;
+      const p = ord.progress;
+      const t = formatTrackerTime(p);
+      const stage = getDeliveryStage(p);
+      const stageLabels = ['Ordered', 'Cooking', 'On the Way', 'Arriving'];
+      const stageVals = [10, 40, 72, 95];
+
+      const notes = [
+        { text: `Order confirmed by ${ord.restaurantName}` },
+        { text: 'Chef is freshly cooking & sealing your thermal bag' },
+        { text: 'Rider Vikram picked up your order — On the way' },
+        { text: 'Arriving at your gate — Enjoy your meal!' }
+      ];
+
+      return `
+        <div class="flex flex-col h-full ${interactive ? 'screen-animate' : ''}" style="background: linear-gradient(180deg, ${ord.colors[0]} 0%, ${ord.colors[1]} 45%, #121212 100%);">
+          ${renderStatusBar()}
+          <div class="flex-1 overflow-y-auto phone-scroll px-5 pb-5">
+            <!-- Top Bar -->
+            <div class="flex items-center justify-between py-1.5">
+              <button ${interactive ? `onclick="navigate('home')"` : ''} class="w-8 h-8 flex items-center justify-center text-white">
+                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
+              </button>
+              <div class="text-center">
+                <p class="text-[9px] font-bold uppercase tracking-widest text-white/75">Now Delivering</p>
+                <p class="text-xs font-extrabold text-white">${ord.restaurantName}</p>
+              </div>
+              <button ${interactive ? `onclick="openJamModal()"` : ''} class="text-[10px] font-bold bg-black/35 px-2.5 py-1 rounded-full text-[#1DB954]">👥 Jam</button>
+            </div>
+
+            <!-- Large Square Album Art -->
+            <div class="w-56 h-56 mx-auto my-3 rounded-2xl overflow-hidden shadow-2xl border border-white/10 relative">
+              ${renderAlbumArt(ord.colors, ord.emoji, stage.label)}
+              <div class="absolute bottom-2.5 left-2.5 right-2.5 bg-black/75 backdrop-blur-md rounded-full px-3 py-1 flex items-center justify-between">
+                <div class="flex items-center gap-1.5">
+                  <span class="relative w-2 h-2 rounded-full bg-[#1DB954] live-pulse"></span>
+                  <span class="text-[10px] font-bold text-white">${stage.label}</span>
+                </div>
+                <span class="text-[10px] font-extrabold text-[#1DB954]">${t.remMin} min left</span>
+              </div>
+            </div>
+
+            <!-- Order Title -->
+            <div class="flex items-center justify-between mt-2">
+              <div class="min-w-0 pr-2">
+                <h2 class="text-base font-black text-white truncate">${ord.title}</h2>
+                <p class="text-[11px] text-[#D4D4D4] truncate">${ord.itemsSummary}</p>
+              </div>
+              <button ${interactive ? `onclick="toggleRiderTip()"` : ''} class="shrink-0" title="Tip Rider">
+                <svg class="w-6 h-6 ${ord.riderTipped ? 'text-[#1DB954] fill-[#1DB954]' : 'text-[#B3B3B3]'}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+              </button>
+            </div>
+
+            <!-- Live Delivery Timeline Scrubber -->
+            <div class="mt-4">
+              <input
+                type="range" min="0" max="100" value="${p}"
+                ${interactive ? `oninput="onScrubDelivery(this.value)"` : 'disabled'}
+                class="sp-scrubber"
+                style="background: linear-gradient(to right, #1DB954 0%, #1DB954 ${p}%, rgba(255,255,255,0.22) ${p}%, rgba(255,255,255,0.22) 100%);"
+              />
+              <div class="flex justify-between mt-1.5 text-[10px] font-bold text-[#D4D4D4]">
+                <span>${t.elapsed} elapsed</span>
+                <span>${t.remaining} remaining</span>
+              </div>
+              <!-- 4 Clickable Stage Milestones -->
+              <div class="grid grid-cols-4 gap-1 mt-2.5">
+                ${stageLabels.map((lbl, i) => `
+                  <button ${interactive ? `onclick="onScrubDelivery(${stageVals[i]})"` : ''} class="py-1 rounded-full text-[9px] font-bold transition ${i === stage.idx ? 'bg-[#1DB954] text-black' : i < stage.idx ? 'bg-white/20 text-white' : 'bg-black/30 text-white/50'}">
+                    ${lbl}
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+
+            <!-- Playback Controls -->
+            <div class="flex items-center justify-between mt-4 px-2">
+              <button ${interactive ? `onclick="showToast('Calling Rider Vikram...')"` : ''} class="text-[#D4D4D4] hover:text-white" title="Call Rider">📞</button>
+              <button ${interactive ? `onclick="stepStage(-1)"` : ''} class="text-white hover:scale-110 transition" title="Previous Stage">
+                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+              </button>
+              <button ${interactive ? `onclick="toggleSim()"` : ''} class="w-12 h-12 rounded-full bg-white text-black flex items-center justify-center shadow-xl hover:scale-105 transition">
+                ${ord.isSimulating
+                  ? `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>`
+                  : `<svg class="w-5 h-5 ml-0.5" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>`}
+              </button>
+              <button ${interactive ? `onclick="stepStage(1)"` : ''} class="text-white hover:scale-110 transition" title="Next Stage">
+                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+              </button>
+              <button ${interactive ? `onclick="showToast('Support chat opened')"` : ''} class="text-[#D4D4D4] hover:text-white" title="Support">💬</button>
+            </div>
+
+            <!-- Live Kitchen Notes (Lyrics Card) -->
+            <div class="mt-5 rounded-2xl p-4 shadow-xl" style="background:${ord.colors[0]};">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-[11px] font-black uppercase tracking-wider text-white">Live Kitchen Notes</span>
+                <span class="text-[9px] font-black bg-black/30 px-2 py-0.5 rounded-full text-white">LYRICS</span>
+              </div>
+              <div class="space-y-2">
+                ${notes.map((n, i) => `
+                  <p class="text-xs leading-snug ${i === stage.idx ? 'text-white font-black text-[13px]' : i < stage.idx ? 'text-white/65 font-medium' : 'text-black/45 font-bold'}">
+                    ${n.text}
+                  </p>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 10. SCREEN 6: SPOONIFY PREMIUM
+    // =========================================================================
+    function renderPremiumScreen(interactive = true) {
+      const orders = state.ordersPerMonth;
+      const plan = PREMIUM_PLANS.find(p => p.id === state.activePlanId) || PREMIUM_PLANS[0];
+      const monthlySaved = Math.max(0, orders * 49 - plan.price);
+      const yearlySaved = monthlySaved * 12;
+
+      return `
+        <div class="flex flex-col h-full bg-[#121212] ${interactive ? 'screen-animate' : ''}">
+          ${renderStatusBar()}
+          <div class="flex-1 overflow-y-auto phone-scroll pb-5">
+            <div class="bg-gradient-to-b from-[#1DB954]/45 via-[#0E3F22] to-[#121212] px-5 pt-4 pb-5">
+              <span class="inline-block text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full bg-black/40 text-[#1DB954] border border-[#1DB954]/40 mb-2.5">Spoonify Premium</span>
+              <h2 class="text-xl font-black text-white leading-tight">Not for skipping ads — skip convenience & delivery fees on every order above ₹199.</h2>
+            </div>
+
+            <div class="px-4 space-y-4">
+              <!-- Monthly Savings Calculator -->
+              <div class="bg-[#181818] border border-white/10 rounded-2xl p-4">
+                <div class="flex justify-between items-center mb-2">
+                  <span class="text-xs font-bold text-white">Monthly Savings Calculator</span>
+                  <span class="text-xs font-black text-[#1DB954]">${orders} orders/mo</span>
+                </div>
+                <input type="range" min="2" max="30" value="${orders}" ${interactive ? `oninput="onSavingsSlide(this.value)"` : 'disabled'} class="sp-green-slider my-2" />
+                <div class="mt-3 pt-3 border-t border-white/10 flex justify-between items-end">
+                  <div>
+                    <p class="text-[10px] text-[#B3B3B3]">Net monthly savings</p>
+                    <p class="text-xl font-black text-[#1DB954]">₹${monthlySaved}<span class="text-xs font-normal text-[#B3B3B3]">/mo</span></p>
+                  </div>
+                  <div class="text-right">
+                    <p class="text-[10px] text-[#B3B3B3]">Yearly savings</p>
+                    <p class="text-sm font-black text-white">₹${yearlySaved}/yr</p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Plan Cards -->
+              <div class="space-y-2.5">
+                ${PREMIUM_PLANS.map(pl => {
+                  const isSelected = state.isPremium && state.activePlanId === pl.id;
+                  return `
+                    <div class="bg-[#181818] border ${isSelected ? 'border-[#1DB954]' : 'border-white/10'} rounded-2xl p-4">
+                      <div class="flex items-center justify-between mb-1">
+                        <h3 class="text-sm font-black text-white">${pl.name}</h3>
+                        <span class="text-sm font-black text-white">₹${pl.price}<span class="text-[10px] text-[#B3B3B3]">${pl.period}</span></span>
+                      </div>
+                      <p class="text-[11px] text-[#B3B3B3] mb-3">${pl.perk}</p>
+                      <button ${interactive ? `onclick="selectPremiumPlan('${pl.id}')"` : ''} class="w-full py-2 rounded-full text-xs font-black transition ${isSelected ? 'bg-[#1DB954]/20 text-[#1DB954] border border-[#1DB954]/50' : 'bg-[#1DB954] text-black'}">
+                        ${isSelected ? '✓ Active Plan (Tap to Pause)' : `Activate ${pl.name}`}
+                      </button>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          </div>
+          ${renderBottomNav('premium', interactive)}
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 11. GROUP JAM MODAL ("SHARED GROUP ORDER")
+    // =========================================================================
+    function renderJamModal() {
+      if (!state.jamOpen) return '';
+      return `
+        <div class="absolute inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end justify-center p-3">
+          <div class="w-full bg-[#181818] border border-white/10 rounded-3xl p-4 space-y-3 shadow-2xl">
+            <div class="flex items-center justify-between">
+              <div>
+                <p class="text-[10px] font-black uppercase tracking-wider text-[#1DB954]">Group Jam</p>
+                <h3 class="text-base font-black text-white">Shared Group Order</h3>
+              </div>
+              <button onclick="closeJamModal()" class="w-7 h-7 rounded-full bg-white/10 text-white text-xs font-bold">✕</button>
+            </div>
+
+            <!-- Share Code -->
+            <div class="flex items-center justify-between bg-[#242424] px-3 py-2 rounded-xl">
+              <div>
+                <p class="text-[9px] text-[#B3B3B3] uppercase font-bold">Jam Invite Code</p>
+                <p class="text-xs font-black text-white tracking-wider">${state.jamCode}</p>
+              </div>
+              <button onclick="copyJamCode()" class="px-3 py-1 rounded-full bg-white text-black text-[10px] font-black hover:bg-[#1DB954] transition">Copy</button>
+            </div>
+
+            <!-- Split Bill Toggle -->
+            <div class="flex items-center justify-between px-1">
+              <span class="text-xs font-bold text-white">Auto Split-Bill Mode</span>
+              <button onclick="state.jamSplitBill = !state.jamSplitBill; renderInteractive()" class="w-9 h-5 rounded-full transition-colors p-0.5 ${state.jamSplitBill ? 'bg-[#1DB954]' : 'bg-[#333]'}">
+                <div class="w-4 h-4 rounded-full bg-white transition-transform ${state.jamSplitBill ? 'translate-x-4' : 'translate-x-0'}"></div>
+              </button>
+            </div>
+
+            <!-- Friends List -->
+            <div class="space-y-2 max-h-40 overflow-y-auto phone-scroll">
+              ${state.jamFriends.map(f => `
+                <div class="flex items-center gap-2.5 bg-[#242424] p-2 rounded-xl">
+                  <div class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-black text-black shrink-0" style="background:${f.color}">${f.avatar}</div>
+                  <div class="flex-1 min-w-0">
+                    <p class="text-xs font-bold text-white truncate">${f.name}</p>
+                    <p class="text-[10px] text-[#B3B3B3] truncate">${f.status}</p>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+
+            <button onclick="simulateFriendAdd()" class="w-full py-2.5 rounded-full bg-[#1DB954] text-black text-xs font-black">
+              + Add Friend's Dish to Queue
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 12. RENDERING & INTERACTIONS
+    // =========================================================================
+    function renderInteractive() {
+      const mount = document.getElementById('interactivePhoneMount');
+      let html = '';
+      if (state.activeScreen === 'home') html = renderHomeScreen(true);
+      else if (state.activeScreen === 'search') html = renderSearchScreen(true);
+      else if (state.activeScreen === 'restaurant') html = renderRestaurantScreen(true);
+      else if (state.activeScreen === 'mix') html = renderMixScreen();
+      else if (state.activeScreen === 'liked') html = renderLikedScreen();
+      else if (state.activeScreen === 'checkout') html = renderCheckoutScreen(true);
+      else if (state.activeScreen === 'tracker') html = renderTrackerScreen(true);
+      else if (state.activeScreen === 'premium') html = renderPremiumScreen(true);
+      mount.innerHTML = html + renderJamModal();
+    }
+
+    function renderSubmissionView() {
+      document.getElementById('subScreen1').innerHTML = renderHomeScreen(false);
+      document.getElementById('subScreen2').innerHTML = renderRestaurantScreen(false);
+      document.getElementById('subScreen3').innerHTML = renderCheckoutScreen(false);
+      document.getElementById('subScreen4').innerHTML = renderTrackerScreen(false);
+    }
+
+    function setViewMode(mode) {
+      state.viewMode = mode;
+      const vInt = document.getElementById('viewInteractive');
+      const vSub = document.getElementById('viewSubmission');
+      const bInt = document.getElementById('btnModeInteractive');
+      const bSub = document.getElementById('btnModeSubmission');
+      if (mode === 'interactive') {
+        vInt.classList.remove('hidden'); vSub.classList.add('hidden');
+        bInt.className = 'px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-[#1DB954] text-black shadow';
+        bSub.className = 'px-4 py-1.5 rounded-full text-xs font-bold transition-all text-[#B3B3B3] hover:text-white';
+        renderInteractive();
+      } else {
+        vInt.classList.add('hidden'); vSub.classList.remove('hidden');
+        bSub.className = 'px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-[#1DB954] text-black shadow';
+        bInt.className = 'px-4 py-1.5 rounded-full text-xs font-bold transition-all text-[#B3B3B3] hover:text-white';
+        renderSubmissionView();
+      }
+    }
+
+    function navigate(screen) {
+      state.activeScreen = screen;
+      if (state.viewMode === 'interactive') renderInteractive();
+    }
+
+    function setCravingPill(p) { state.activeCravingPill = p; renderInteractive(); }
+    function openRestaurant(id) { state.activeRestaurantId = id; state.activeScreen = 'restaurant'; renderInteractive(); }
+    function openMix(id) { state.activeMixId = id; state.activeScreen = 'mix'; renderInteractive(); }
+
+    // Search
+    function onSearchInput(val) {
+      state.searchQuery = val;
+      const resultsMount = document.getElementById('searchResultsMount');
+      if (resultsMount) resultsMount.innerHTML = renderSearchResultsHTML(true);
+    }
+    function quickSearchChip(word) { state.searchQuery = word; state.searchCuisineFilter = null; renderInteractive(); }
+    function selectSearchCuisine(cid) { state.searchCuisineFilter = cid; state.searchQuery = ''; renderInteractive(); }
+    function jumpToSearchCuisine(cid) { state.searchCuisineFilter = cid; state.searchQuery = ''; state.activeScreen = 'search'; renderInteractive(); }
+    function clearSearch() { state.searchQuery = ''; state.searchCuisineFilter = null; renderInteractive(); }
+
+    // Likes & Follows
+    function toggleLikeDish(id) {
+      if (state.likedDishes.has(id)) state.likedDishes.delete(id);
+      else { state.likedDishes.add(id); showToast('💚 Saved to Liked Dishes'); }
+      renderInteractive();
+    }
+    function toggleFollowRestaurant(id) {
+      if (state.followedRestaurants.has(id)) state.followedRestaurants.delete(id);
+      else { state.followedRestaurants.add(id); showToast('💚 Following restaurant'); }
+      renderInteractive();
+    }
+
+    // Cart
+    function updateCart(dishId, delta) {
+      const d = DISH_MAP[dishId];
+      const next = (state.cart[dishId] || 0) + delta;
+      if (next <= 0) delete state.cart[dishId];
+      else state.cart[dishId] = next;
+      if (delta > 0 && d) showToast(`Added ${d.name} to Queue`);
+      renderInteractive();
+    }
+
+    function quickPlayBestseller(restId) {
+      const r = RESTAURANTS.find(x => x.id === restId);
+      if (!r || !r.dishes.length) return;
+      const top = r.dishes[0];
+      state.cart[top.id] = (state.cart[top.id] || 0) + 1;
+      showToast(`▶ Queued ${top.name}`);
+      state.activeScreen = 'checkout';
+      renderInteractive();
+    }
+
+    function shuffleDish(restId) {
+      const r = RESTAURANTS.find(x => x.id === restId);
+      if (!r || !r.dishes.length) return;
+      const pick = r.dishes[Math.floor(Math.random() * r.dishes.length)];
+      state.cart[pick.id] = (state.cart[pick.id] || 0) + 1;
+      showToast(`🔀 Surprise! Added ${pick.name} to Queue`);
+      renderInteractive();
+    }
+
+    // Checkout & Premium
+    function setSpice(lvl) { state.spiceLevel = lvl; renderInteractive(); }
+    function toggleCutlery() { state.ecoCutlery = !state.ecoCutlery; renderInteractive(); }
+    function setPayment(id) { state.paymentMethod = id; renderInteractive(); }
+    function togglePremium() {
+      state.isPremium = !state.isPremium;
+      showToast(state.isPremium ? '✨ Premium Active — ₹0 fee above ₹199' : 'Premium Paused');
+      renderInteractive();
+    }
+    function selectPremiumPlan(planId) {
+      if (state.isPremium && state.activePlanId === planId) {
+        state.isPremium = false;
+        showToast('Premium Paused');
+      } else {
+        state.isPremium = true;
+        state.activePlanId = planId;
+        showToast('✨ Spoonify Premium Activated!');
+      }
+      renderInteractive();
+    }
+
+    function placeOrder() {
+      const entries = Object.entries(state.cart).filter(([, q]) => q > 0);
+      if (entries.length === 0) return;
+      const firstDish = DISH_MAP[entries[0][0]];
+      const summary = entries.map(([id, q]) => `${q}× ${DISH_MAP[id].name}`).join(', ');
+      state.activeOrder = {
+        restaurantName: firstDish.restaurantName,
+        cuisine: firstDish.cuisine,
+        title: entries.length > 1 ? `${firstDish.name} + ${entries.length - 1} more` : firstDish.name,
+        colors: firstDish.colors,
+        emoji: firstDish.emoji,
+        itemsSummary: summary,
+        progress: 10,
+        isSimulating: true,
+        riderTipped: false
+      };
+      state.cart = {};
+      state.activeScreen = 'tracker';
+      startSimInterval();
+      showToast('▶ Order Placed! Tracking live...');
+      renderInteractive();
+    }
+
+    // Tracker
+    function onScrubDelivery(val) { state.activeOrder.progress = Number(val); renderInteractive(); }
+    function stepStage(dir) {
+      const stages = [10, 40, 72, 95];
+      const cur = state.activeOrder.progress;
+      let idx = stages.findIndex(s => cur < s + 12);
+      if (idx === -1) idx = 3;
+      state.activeOrder.progress = stages[Math.max(0, Math.min(3, idx + dir))];
+      renderInteractive();
+    }
+    function startSimInterval() {
+      clearInterval(simTimer);
+      simTimer = setInterval(() => {
+        if (!state.activeOrder.isSimulating) return;
+        state.activeOrder.progress = state.activeOrder.progress >= 100 ? 0 : state.activeOrder.progress + 2;
+        if (state.activeScreen === 'tracker' && state.viewMode === 'interactive') renderInteractive();
+      }, 600);
+    }
+    function toggleSim() {
+      state.activeOrder.isSimulating = !state.activeOrder.isSimulating;
+      if (state.activeOrder.isSimulating) startSimInterval();
+      else clearInterval(simTimer);
+      renderInteractive();
+    }
+    function toggleRiderTip() {
+      state.activeOrder.riderTipped = !state.activeOrder.riderTipped;
+      showToast(state.activeOrder.riderTipped ? '💚 ₹20 tip added for Rider Vikram' : 'Rider tip removed');
+      renderInteractive();
+    }
+
+    // Savings Calculator
+    function onSavingsSlide(val) { state.ordersPerMonth = Number(val); renderInteractive(); }
+
+    // Group Jam
+    function openJamModal() { state.jamOpen = true; renderInteractive(); }
+    function closeJamModal() { state.jamOpen = false; renderInteractive(); }
+    function copyJamCode() {
+      const ta = document.createElement('textarea');
+      ta.value = state.jamCode;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast('Jam code copied!');
+    }
+    function simulateFriendAdd() {
+      const pool = [
+        { name: 'Kabir', dishId: 'kfc-2', avatar: 'K', color: '#38BDF8' },
+        { name: 'Meera', dishId: 'dom-5', avatar: 'M', color: '#A855F7' },
+        { name: 'Dev', dishId: 'wm-1', avatar: 'D', color: '#F97316' }
+      ];
+      const next = pool[(state.jamFriends.length) % pool.length];
+      const d = DISH_MAP[next.dishId];
+      state.jamFriends.push({ name: next.name, status: `Added ${d.name}`, avatar: next.avatar, color: next.color });
+      state.cart[d.id] = (state.cart[d.id] || 0) + 1;
+      showToast(`👥 ${next.name} added ${d.name} to Queue!`);
+      renderInteractive();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      renderInteractive();
+    });
+  </script>
+</body>
+</html>
