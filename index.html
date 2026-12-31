@@ -188,12 +188,17 @@
       </div>
 
       <!-- Mode Switcher Pill -->
-      <div class="flex items-center bg-[#181818] p-1 rounded-full border border-white/10">
-        <button id="btnModeInteractive" onclick="setViewMode('interactive')" class="px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-[#1DB954] text-black shadow">
-          Interactive Prototype
-        </button>
-        <button id="btnModeSubmission" onclick="setViewMode('submission')" class="px-4 py-1.5 rounded-full text-xs font-bold transition-all text-[#B3B3B3] hover:text-white">
-          All 4 Screens (Submission View)
+      <div class="flex items-center gap-2.5 flex-wrap">
+        <div class="flex items-center bg-[#181818] p-1 rounded-full border border-white/10">
+          <button id="btnModeInteractive" onclick="setViewMode('interactive')" class="px-4 py-1.5 rounded-full text-xs font-bold transition-all bg-[#1DB954] text-black shadow">
+            Interactive Prototype
+          </button>
+          <button id="btnModeSubmission" onclick="setViewMode('submission')" class="px-4 py-1.5 rounded-full text-xs font-bold transition-all text-[#B3B3B3] hover:text-white">
+            All 4 Screens
+          </button>
+        </div>
+        <button onclick="document.getElementById('designNotesSection').scrollIntoView({ behavior: 'smooth' })" class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-[#181818] hover:bg-[#282828] text-white border border-white/10 transition-colors">
+          My Design Notes
         </button>
       </div>
     </div>
@@ -262,6 +267,71 @@
             <h3 class="text-sm font-bold text-white">Now Delivering & Live Notes</h3>
             <p class="text-[11px] text-[#B3B3B3] mt-0.5">Live ETA delivery scrubber, stage milestones, & Kitchen Notes lyrics card.</p>
           </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- BEHIND SPOONIFY — MY THOUGHT PROCESS -->
+    <section id="designNotesSection" class="w-full max-w-[1040px] mt-14 pt-10 border-t border-white/10 pb-8">
+      <div class="text-center max-w-2xl mx-auto mb-8">
+        <span class="inline-block text-[11px] font-extrabold uppercase tracking-wider text-[#1DB954] mb-2">App Remix Story</span>
+        <h2 class="text-2xl sm:text-3xl font-black text-white tracking-tight">Behind Spoonify — My Thought Process</h2>
+        <p class="text-sm sm:text-base text-[#B3B3B3] mt-3 leading-relaxed">
+          I wanted to take an app I already use every single day—Spotify—and see if its vibe could make ordering food feel calmer, simpler, and way more fun.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <!-- Card 1: What I Kept -->
+        <div class="bg-[#121212] border border-white/10 rounded-3xl p-6 sm:p-7 space-y-4">
+          <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-full bg-[#1DB954]/15 text-[#1DB954] flex items-center justify-center text-base font-bold shrink-0">✓</div>
+            <h3 class="text-lg font-black text-white">What I Kept from Spotify</h3>
+          </div>
+          <ul class="space-y-3.5 text-sm text-[#D4D4D4] leading-relaxed">
+            <li class="flex gap-3">
+              <span class="text-[#1DB954] font-bold mt-0.5">•</span>
+              <span>The cozy dark theme and signature green accents that immediately feel familiar the moment you open the app.</span>
+            </li>
+            <li class="flex gap-3">
+              <span class="text-[#1DB954] font-bold mt-0.5">•</span>
+              <span>The easy home layout: quick picks right at the top, personalized mixes tailored to what I crave, round icons for browsing, and the mini-bar at the bottom that always stays within reach.</span>
+            </li>
+            <li class="flex gap-3">
+              <span class="text-[#1DB954] font-bold mt-0.5">•</span>
+              <span>The full-screen "Now Playing" view and the "Up Next" queue, because they're already super clean and effortless to use with one hand.</span>
+            </li>
+          </ul>
+        </div>
+
+        <!-- Card 2: What I Changed & Why -->
+        <div class="bg-[#121212] border border-white/10 rounded-3xl p-6 sm:p-7 space-y-4">
+          <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-full bg-[#1DB954]/15 text-[#1DB954] flex items-center justify-center text-base font-bold shrink-0">✦</div>
+            <h3 class="text-lg font-black text-white">What I Changed &amp; Why</h3>
+          </div>
+          <ul class="space-y-3.5 text-sm text-[#D4D4D4] leading-relaxed">
+            <li class="flex gap-3">
+              <span class="text-[#1DB954] font-bold mt-0.5">•</span>
+              <span><strong class="text-white">Cuisines as Artists, Restaurants as Albums, Dishes as Songs:</strong> When I'm hungry, I usually think of a craving first—like Biryani or Rolls—then pick a favorite spot like Arsalan or Domino's, and choose dishes from there. Turning cuisines into artists and restaurants into albums made browsing feel completely natural.</span>
+            </li>
+            <li class="flex gap-3">
+              <span class="text-[#1DB954] font-bold mt-0.5">•</span>
+              <span><strong class="text-white">Song Progress Bar → Live Delivery Timeline:</strong> Checking on a food order usually means staring at a stressful map. I turned the music progress bar into a live delivery timeline (Ordered → Cooking → On the Way → Arriving), and turned the Lyrics card into live kitchen updates so waiting actually feels fun.</span>
+            </li>
+            <li class="flex gap-3">
+              <span class="text-[#1DB954] font-bold mt-0.5">•</span>
+              <span><strong class="text-white">Up Next Queue → Checkout Screen:</strong> I turned the song queue into the checkout page, adding a little "Kitchen Equalizer" so I can pick my spice level or skip plastic cutlery before tapping Play Order.</span>
+            </li>
+            <li class="flex gap-3">
+              <span class="text-[#1DB954] font-bold mt-0.5">•</span>
+              <span><strong class="text-white">Group Jam → Ordering with Friends:</strong> Passing one phone around with friends is always chaos, so I reimagined Spotify Jam as a shared order where everyone can join with a code and drop their own dishes into one cart.</span>
+            </li>
+            <li class="flex gap-3">
+              <span class="text-[#1DB954] font-bold mt-0.5">•</span>
+              <span><strong class="text-white">Premium for Zero Extra Fees:</strong> Instead of paying to skip ads, I made Spoonify Premium fix the thing I dislike most about food delivery—hidden convenience and delivery fees. With Premium, orders above ₹199 come with ₹0 convenience and delivery charges.</span>
+            </li>
+          </ul>
         </div>
       </div>
     </section>
